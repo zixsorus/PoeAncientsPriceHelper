@@ -39,6 +39,32 @@ public class ThaiPaperPanelTests
         }
     }
 
+    [Theory]
+    [InlineData(3)]
+    [InlineData(6)]
+    [InlineData(7)]
+    public void ShortListsKeepTheWholeLabelAboveUnusedPaper(int rows)
+    {
+        using var frame = new Bitmap(460, 528);
+        using (var g = Graphics.FromImage(frame))
+        {
+            g.Clear(Color.FromArgb(100, 92, 78));
+            for (int i = 0; i < rows; i++)
+            {
+                g.FillRectangle(Brushes.Wheat, 0, 16 + 47*i, 405, 39);
+                // Partly shaded border beyond the right margin.
+                g.FillRectangle(Brushes.Wheat, 405, 16 + 47*i, 1, 31);
+                for (int x = 255; x < 397; x += 10)
+                    g.FillRectangle(Brushes.Black, x, 25 + 47*i, 5, 16);
+            }
+        }
+        using var cleaned = ThaiPaperPanel.Prepare(frame);
+        Assert.NotNull(cleaned);
+        Assert.Equal(405, cleaned.Width);
+        for (int i = 0; i < rows; i++)
+            Assert.Equal(0, cleaned.GetPixel(396, 32 + 47*i).G);
+    }
+
     [Fact]
     public void LeavesDarkPanelsToTheInvertedScanner()
     {

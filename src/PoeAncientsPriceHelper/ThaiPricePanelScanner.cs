@@ -62,12 +62,31 @@ internal sealed class ThaiPricePanelScanner : IPricePanelScanner
         int width = inverted.Width;
         int scale = Math.Clamp(2400 / Math.Max(width, inverted.Height), 1, 2);
         using var image = OcrScanner.Upscale(inverted, scale);
-        var rows = Read(image, scale, PageSegMode.SingleBlock);
+        var currencyReads = new HashSet<OcrRow>();
+        var rows = Read(image, scale, PageSegMode.SingleBlock, currencyReads);
         if (scale == 1) return rows;
         for (int i = 0; i < rows.Count; i++)
         {
             var first = rows[i];
-            if (first.NormalizedName.Length == 0 || ThaiPanel.Key(first, _names) != null) continue;
+            if (ThaiPanel.Key(first, _names) != null) continue;
+            if (currencyReads.Contains(first))
+            {
+                // Bound the first/last row too: an empty page can extend far below the label.
+                int radius = Math.Min(32, Math.Min(
+                    i == 0 ? 32 : (first.CenterY - rows[i-1].CenterY) / 2,
+                    i == rows.Count-1 ? 32 : (rows[i+1].CenterY - first.CenterY) / 2));
+                if (radius < 8) continue;
+                int y0 = Math.Max(0, first.CenterY - radius);
+                int y1 = Math.Min(inverted.Height, first.CenterY + radius);
+                using var band = OcrScanner.CropBitmap(inverted, 0, y0, width, y1 - y0);
+                using var line = OcrScanner.Upscale(band, scale);
+                var retry = Read(line, scale, PageSegMode.SingleLine);
+                if (retry.Count == 1 && Math.Abs(retry[0].CenterY + y0 - first.CenterY) <= 4
+                    && ThaiPanel.ConfirmCurrency(first, retry[0], _names))
+                    rows[i] = retry[0] with { CenterY = first.CenterY };
+                continue;
+            }
+            if (first.NormalizedName.Length == 0) continue;
             int top = i == 0 ? 0 : (rows[i-1].CenterY + first.CenterY) / 2;
             int bottom = i == rows.Count-1 ? inverted.Height : (rows[i+1].CenterY + first.CenterY) / 2;
             if (bottom - top is < 12 or > 100) continue;
@@ -80,7 +99,7 @@ internal sealed class ThaiPricePanelScanner : IPricePanelScanner
         return rows;
     }
 
-    private List<OcrRow> Read(Bitmap image, int scale, PageSegMode mode)
+    private List<OcrRow> Read(Bitmap image, int scale, PageSegMode mode, HashSet<OcrRow>? currencyReads = null)
     {
         using var stream = new MemoryStream();
         image.Save(stream, ImageFormat.Bmp);
@@ -101,6 +120,8 @@ internal sealed class ThaiPricePanelScanner : IPricePanelScanner
             float confidence = it.GetConfidence(line);
             bool uncertain = confidence < 50 || bounds.Left < 3 || ThaiPanel.TailUncertain(image, bounds);
             _log?.Invoke($"Thai OCR {mode} y={y} confidence={confidence:F0} uncertain={uncertain} '{raw}'");
+            if (!uncertain && currencyReads != null && ThaiPanel.NeedsCurrencyRead(row))
+                currencyReads.Add(row);
             rows.Add(uncertain ? row with { NormalizedName = "" } : row);
         } while (it.Next(line));
         return rows.OrderBy(r => r.CenterY).ToList();

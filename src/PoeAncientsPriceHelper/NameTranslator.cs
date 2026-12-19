@@ -45,6 +45,8 @@ internal sealed class NameTranslator
     {
         var s = key.Replace(" ", "").Replace("ํา", "ำ");
         s = Regex.Replace(s, "([่้๊๋])ำ", "$1า");
+        // The upper dot of sara am can also be read as a second tone mark.
+        s = s.Replace("น้้า", "น้า");
         // Repeated Tesseract confusions from synthetic panel scans. No partial suffix
         // completion: all syllables must be present and the complete key must be unique.
         // The exchange panel uses a different label from the reference catalogue.

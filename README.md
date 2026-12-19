@@ -3,8 +3,8 @@
 > **รุ่นทดลองภาษาไทยสำหรับ Windows x64** เปิด Settings → Interface language → ไทย
 > จากนั้นเลือกภาษาเกมให้ตรงกับ PoE 2 [ดูคู่มือและผลทดสอบ](docs/thai.md)
 >
-> **Thai Beta 3** [ดาวน์โหลด Setup หรือ Portable จาก GitHub Releases](https://github.com/zixsorus/PoeAncientsPriceHelper/releases)
-> แก้ป้าย `?` ค้างหลังปิดแผงแลกของ ผู้ใช้ Beta 2 ที่มีระบบอัปเดตจะได้รับรุ่นนี้ผ่านโปรแกรม
+> **Thai Beta 4** [ดาวน์โหลด Setup หรือ Portable จาก GitHub Releases](https://github.com/zixsorus/PoeAncientsPriceHelper/releases)
+> แก้การสแกนแผงรายการสั้นและชื่อไอเทมที่มีทั้งไทยและอังกฤษ ผู้ใช้ Beta 2 และ Beta 3 ที่มีระบบอัปเดตจะได้รับรุ่นนี้ผ่านโปรแกรม
 
 A lightweight screen overlay for **Path of Exile 2**. It watches a calibrated region of your screen,
 reads the currency / reward list with OCR, looks up live prices from [poe.ninja](https://poe.ninja/poe2),

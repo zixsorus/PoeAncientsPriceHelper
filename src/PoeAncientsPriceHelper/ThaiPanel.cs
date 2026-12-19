@@ -44,6 +44,22 @@ internal static class ThaiPanel
             && Math.Abs(first.NormalizedName.Length - retry.NormalizedName.Length) <= 2;
     }
 
+    // In a bilingual block the engine can switch languages midway through an
+    // English currency name. Re-read just that line, never translate noise into a tier.
+    internal static bool NeedsCurrencyRead(OcrRow first) => first.MultiplierExplicit &&
+        (first.RawText.EndsWith(" Whetstone", StringComparison.OrdinalIgnoreCase) ||
+         Regex.IsMatch(first.NormalizedName, @"^jeweller s orb [a-z]{3,}$"));
+
+    internal static bool ConfirmCurrency(OcrRow first, OcrRow retry, NameTranslator names)
+    {
+        if (!NeedsCurrencyRead(first) || !retry.MultiplierExplicit || first.Multiplier != retry.Multiplier)
+            return false;
+        var key = Key(retry, names);
+        return first.RawText.EndsWith(" Whetstone", StringComparison.OrdinalIgnoreCase)
+            ? key == "blacksmith s whetstone"
+            : key is "lesser jeweller s orb" or "greater jeweller s orb" or "perfect jeweller s orb";
+    }
+
     internal static PriceRow Price(OcrRow row, NameTranslator names, IReadOnlyDictionary<string, PriceEntry> prices)
     {
         var key = Key(row, names);

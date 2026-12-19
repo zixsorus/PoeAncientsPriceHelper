@@ -93,6 +93,8 @@ public class ThaiPriceTests
     [InlineData("อักขระช่าชองชั้นต่า", "lesser adept rune")]
     [InlineData("อักขระน้ําค้างแข็ง", "glacial rune")]
     [InlineData("อักขระน้าค้างแข็ง", "glacial rune")]
+    [InlineData("อักขระน้้าค้างแข็ง", "glacial rune")]
+    [InlineData("อักขระน้้าค้างแข็งชั้นสูง", "greater glacial rune")]
     [InlineData("อักขระเหล็กชั้นตํา", "lesser iron rune")]
     [InlineData("ลักขระเหล็ก", "iron rune")]
     [InlineData("ลอักขระเหล็ก", "iron rune")]
@@ -114,6 +116,22 @@ public class ThaiPriceTests
     public void RetryCannotChangeProperties(string first, string second)
     {
         Assert.False(ThaiPanel.ConsistentRetry(ThaiPanel.Parse(first, 1), ThaiPanel.Parse(second, 1)));
+    }
+
+    [Theory]
+    [InlineData("6x 3!ล๐รทาาป่า'ร5 Whetstone", "6x Blacksmith's Whetstone", true)]
+    [InlineData("1x Jeweller's Orb Such", "1% Jeweller's Orb ชั้นต่า", true)]
+    [InlineData("1x Jeweller's Orb ชั้นสู", "1x Jeweller's Orb ชั้นต่ำ", false)]
+    [InlineData("1x Jeweller's Orb ชั้นสูง", "1x Jeweller's Orb ชั้นต่ำ", false)]
+    [InlineData("1x Jeweller's Orb", "1x Jeweller's Orb ชั้นต่ำ", false)]
+    [InlineData("1x Jeweller's Orb Such", "1x Jeweller's Orb", false)]
+    [InlineData("6x X Whetstone", "4x Blacksmith's Whetstone", false)]
+    [InlineData("6x X Whetstone", "6x Armourer's Scrap", false)]
+    [InlineData("6x X Whetstone", "6x Whetstone", false)]
+    public void IsolatedCurrencyReadNeedsMatchingStackAndFullName(string first, string second, bool expected)
+    {
+        Assert.Equal(expected, ThaiPanel.ConfirmCurrency(ThaiPanel.Parse(first, 1),
+            ThaiPanel.Parse(second, 1), _names));
     }
 
     [Fact]

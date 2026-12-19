@@ -14,7 +14,7 @@ internal static class ThaiPaperPanel
         int w = frame.Width, h = frame.Height;
         if (w < 64 || h < 16) return null;
         var pixels = new byte[w * h];
-        var light = new int[w];
+        var brightPixels = new int[h];
         var data = frame.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format24bppRgb);
         try
         {
@@ -26,19 +26,36 @@ internal static class ThaiPaperPanel
                 {
                     byte value = line[3*x+1];
                     pixels[y*w+x] = value;
-                    if (value >= 130) light[x]++;
+                    if (value >= 130) brightPixels[y]++;
                 }
             }
         }
         finally { frame.UnlockBits(data); }
 
+        // Short lists leave most of the calibrated rectangle blank. Measure column
+        // coverage only across light rows, or dark letters will split the page.
+        // Require several strips for a sparse panel to reject isolated bright text.
+        var light = new int[w];
+        int paperHeight = 0, strips = 0, run = 0;
+        for (int y = 0; y < h; y++)
+        {
+            if (brightPixels[y] * 3 < w) { run = 0; continue; }
+            if (++run == 14) strips++;
+            paperHeight++;
+            for (int x = 0; x < w; x++)
+                if (pixels[y*w+x] >= 130) light[x]++;
+        }
+        if (strips < 2 && paperHeight * 5 < h * 2) return null;
+
         // A vertical trough separates the right edge of the page from the scrollbar.
         int left = 0, right = 0, start = 0;
         for (int x = 0; x < w; x++)
         {
-            if (light[x] * 5 < h * 2) start = x+1;
+            if (light[x] * 5 < paperHeight * 2) start = x+1;
             else if (x+1-start > right-left) (left, right) = (start, x+1);
         }
+        // A shaded one-pixel border can look like a missing suffix to TailUncertain.
+        if (right > left && light[right-1] * 20 < paperHeight * 17) right--;
         int width = right-left;
         if (width < Math.Max(60, w/3)) return null;
         var result = new Bitmap(width, h, PixelFormat.Format24bppRgb);
