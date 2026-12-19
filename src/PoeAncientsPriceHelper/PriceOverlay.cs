@@ -81,6 +81,8 @@ internal sealed class PriceOverlayForm : Form
     {
         if (IsDisposed) return;
         if (InvokeRequired) { BeginInvoke(() => UpdateState(rows, panelOpen, reading, debugHud)); return; }
+        // A queued scan may reach the UI thread after the user pressed Esc.
+        if ((panelOpen || reading) && ScanEngine.IsDismissed) return;
         _rows = rows;
         _panelOpen = panelOpen;
         _reading = reading;

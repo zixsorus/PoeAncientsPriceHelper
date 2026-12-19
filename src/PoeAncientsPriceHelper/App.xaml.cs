@@ -95,8 +95,8 @@ public partial class App : System.Windows.Application
     private static void DismissOverlay()
     {
         if (!ScanEngine.IsShowing) return;
+        ScanEngine.RequestDismiss();     // latch before hiding so queued reads cannot re-show it
         PriceOverlayManager.HideNow();   // instant, off the scan loop
-        ScanEngine.RequestDismiss();     // keep it hidden until the panel actually closes
     }
 
     // ESC / Left-Ctrl+click also dismiss the rumour overlay: hide it now and latch it dismissed so the

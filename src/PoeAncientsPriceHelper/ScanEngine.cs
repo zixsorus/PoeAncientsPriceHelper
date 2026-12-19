@@ -48,6 +48,12 @@ internal sealed class ScanEngine : IDisposable
     // (ESC closes the panel, so it clears fast; Ctrl+click leaves the panel open, so it stays
     // dismissed without flickering until the user closes the panel themselves).
     public static void RequestDismiss() => _dismissed = true;
+    internal static bool IsDismissed => _dismissed;
+
+    // Keep the session alive through brief OCR misses, but never draw a whole screen
+    // of Thai "?" markers from scene text after the exchange panel has disappeared.
+    internal static bool ShouldShowPanel(bool thai, bool confirmed, bool dismissed, IReadOnlyList<PriceRow> rows)
+        => confirmed && !dismissed && (!thai || rows.Any(r => r.IsRecognized));
 
     public ScanEngine(AppConfig config, PriceRepository prices, IconCache icons, IScreenCaptureBackend capture,
         NameTranslator? translator = null)
@@ -118,7 +124,7 @@ internal sealed class ScanEngine : IDisposable
         // only change when OCR resolves something new, so skipping UpdateState when nothing changed
         // avoids needless cross-thread marshalling / repaints on the hot path.
         IReadOnlyList<PriceRow> lastPushedRows = [];
-        bool lastPushedConfirmed = false;
+        bool lastPushedVisible = false;
         bool lastPushedReading = false;
         // Stack memory is now per-row, held on each RowSlot (see MergeReads), so a dropped "Nx" marker
         // on one row can't bleed its multiplier onto another row of the same item.
@@ -221,7 +227,7 @@ internal sealed class ScanEngine : IDisposable
                             slots.Clear(); tracking.Reset(); lastRows = [];
                             isOpen = false; confirmedOpen = false;
                             brightStreak = 0; darkStreak = 0; staleCount = 0; noPriceStreak = 0;
-                            lastPushedRows = []; lastPushedConfirmed = false; lastPushedReading = false;
+                            lastPushedRows = []; lastPushedVisible = false; lastPushedReading = false;
                             IsShowing = false;
                             PriceOverlayManager.HideNow();
                             Log($"paused (game not foreground) — {GameWindow.DescribeForeground()}");
@@ -286,7 +292,7 @@ internal sealed class ScanEngine : IDisposable
                     // Always push when dismissed to clear the overlay, and reset the change-tracker
                     // so the next real state is treated as new.
                     PriceOverlayManager.UpdateState([], false, false);
-                    lastPushedRows = []; lastPushedConfirmed = false; lastPushedReading = false;
+                    lastPushedRows = []; lastPushedVisible = false; lastPushedReading = false;
 
                     if (darkFrame)
                     {
@@ -360,14 +366,18 @@ internal sealed class ScanEngine : IDisposable
                     dismissNoPrice = 0;
                     dismissDiffStreak = 0;
 
-                    // Hysteresis: 2 consecutive bright frames to open, 3 dark frames to close; readings
+                    // Open on two bright frames. Skip slow Thai OCR as soon as the frame goes dark; readings
                     // in the [CloseBrightness, OpenBrightness] dead zone hold the current state.
                     if (brightFrame) { brightStreak++; darkStreak = 0; }
                     else if (darkFrame) { darkStreak++; brightStreak = 0; }
                     else { brightStreak = 0; darkStreak = 0; }
                     bool prevIsOpen = isOpen;
                     if (!isOpen && brightStreak >= 2) isOpen = true;
-                    else if (isOpen && darkStreak >= 3) isOpen = false;
+                    else if (isOpen && darkStreak >= (_thai ? 1 : 3))
+                    {
+                        isOpen = false;
+                        if (_thai) suppressHintUntilConfirm = true;
+                    }
 
                     // Heartbeat every ~5s so we know the loop is alive
                     if (cycleCount % 12 == 0)
@@ -467,6 +477,8 @@ internal sealed class ScanEngine : IDisposable
                         {
                             lastOcrAt = now;
                             var ocrRows = scanner.Scan(bmp);
+                            // Keep the original panel signature if Esc arrived during OCR.
+                            if (_dismissed || ct.IsCancellationRequested) continue;
                             if (ocrRows.Count == 0)
                             {
                                 staleCount++;
@@ -553,18 +565,19 @@ internal sealed class ScanEngine : IDisposable
                     bool reading = isOpen && !confirmedOpen && !suppressHintUntilConfirm;
 
                     // Show prices only once OCR has confirmed a real list, not on brightness alone.
-                    IsShowing = confirmedOpen;
+                    bool showPanel = ShouldShowPanel(_thai, confirmedOpen, _dismissed, lastRows);
+                    IsShowing = showPanel;
                     // Skip the cross-thread UpdateState when nothing actually changed since the last
                     // push — the loop ticks far faster than the displayed rows move. The HUD is derived
                     // from lastRows, so it can't change without the rows changing — no extra push gate.
-                    if (!lastRows.SequenceEqual(lastPushedRows) || confirmedOpen != lastPushedConfirmed || reading != lastPushedReading)
+                    if (!lastRows.SequenceEqual(lastPushedRows) || showPanel != lastPushedVisible || reading != lastPushedReading)
                     {
                         var hud = trackScroll
                             ? BuildDebugHud(lastRows) + $" cache={tracking.CachedRows} offset={tracking.Offset} track={tracking.Aligned}"
                             : BuildDebugHud(lastRows);
-                        PriceOverlayManager.UpdateState(lastRows, confirmedOpen, reading, hud);
+                        PriceOverlayManager.UpdateState(lastRows, showPanel, reading, hud);
                         lastPushedRows = lastRows.ToArray();
-                        lastPushedConfirmed = confirmedOpen;
+                        lastPushedVisible = showPanel;
                         lastPushedReading = reading;
                     }
 
