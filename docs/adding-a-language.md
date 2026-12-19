@@ -1,5 +1,11 @@
 # Cookbook: adding a game language
 
+> **Thai fork exception.** See [Thai setup and validation](thai.md). The Thai exchange scanner
+> uses local Tesseract (tha+eng) with strict unique item keys. Uncut gems and Thaumaturgic Flux
+> need explicit levels. The user locale directory is `%LOCALAPPDATA%\PoeAncientsPriceHelper-TH\locales`.
+> The application UI is separate, in `Resources/Strings.{en,th}.xaml`. Other game languages
+> continue to use the Windows scanner described below.
+
 This app prices items by OCR'ing the Verisium Remnant exchange panel and looking each name up in
 poe.ninja's data — which is **English-only**. On a non-English PoE 2 client the OCR reads the localized
 name (`Chaossphäre`), which never matches the English key (`chaos orb`), so nothing gets priced

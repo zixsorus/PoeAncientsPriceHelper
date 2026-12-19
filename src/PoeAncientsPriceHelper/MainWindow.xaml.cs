@@ -10,7 +10,7 @@ namespace PoeAncientsPriceHelper;
 
 public partial class MainWindow : Window
 {
-    private AppConfig _config = new();
+    private readonly AppConfig _config;
     private PriceRepository? _repo;
     private IconCache? _icons;
     private ScanEngine? _engine;
@@ -61,24 +61,25 @@ public partial class MainWindow : Window
 
     public MainWindow()
     {
+        _config = ConfigStore.Load();
+        App.SetUiLanguage(_config.UiLanguage);
         InitializeComponent();
         var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
-        if (v is not null) VersionLabel.Text = $"v{v.Major}.{v.Minor}.{v.Build}";
+        if (v is not null) VersionLabel.Text = $"TH β · v{v.Major}.{v.Minor}.{v.Build}";
         Loaded += OnLoaded;
         StateChanged += OnStateChanged;
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        _config = ConfigStore.Load();
         PopulateFields();
         // When already running in debug mode the relaunch is pointless — repurpose the link to open the
         // folder the logs land in. App.DebugMode is settled by now (it's set in App.OnStartup, before the
         // window's Loaded fires).
         if (App.DebugMode)
         {
-            DiagnosticsLink.Text = "Open logs";
-            DiagnosticsLink.ToolTip = "Open the folder with scan_log.txt and debug_ocr.png";
+            DiagnosticsLink.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "OpenLogs");
+            DiagnosticsLink.SetResourceReference(ToolTipProperty, "LogsTip");
         }
         await StartupAsync();
         InitRumourHelper();
@@ -91,7 +92,7 @@ public partial class MainWindow : Window
         if (_config.AutoStart && _config.IsCalibrated && !App.DebugMode && _engine is null)
         {
             ToggleStartStop();                     // start the engine; flips the button to Stop
-            WindowState = WindowState.Minimized;   // OnStateChanged hides to tray + shows the balloon once
+            if (_engine is not null) WindowState = WindowState.Minimized;   // OnStateChanged hides to tray + shows the balloon once
         }
         // Fire-and-forget, once per launch (not inside StartupAsync, which re-runs on league change).
         // A slow/hung GitHub response must never delay the price fetch or the Start button.
@@ -112,23 +113,11 @@ public partial class MainWindow : Window
     // slow GitHub response can outlast the 30-min interval — either way only one check runs at a time.
     private int _updateCheckInFlight;
 
-    // Update feed: GitHub Releases in production. If POEPRICE_UPDATE_FEED names a local folder (a
-    // `vpk pack` output dir), read from it via SimpleFileSource instead — that lets the full
-    // check → download → apply → restart cycle (and the on-exit apply) be tested from disk on one
-    // machine, with no public release. Run the *installed* app (Setup.exe) with the var set and a
-    // newer-versioned package in the folder. See .claude/issues/15.
-    private const string GithubRepoUrl = "https://github.com/pedro-quiterio/PoeAncientsPriceHelper";
-
-    private static IUpdateSource ResolveUpdateSource()
-    {
-        var localFeed = Environment.GetEnvironmentVariable("POEPRICE_UPDATE_FEED");
-        if (!string.IsNullOrWhiteSpace(localFeed))
-            return new SimpleFileSource(new DirectoryInfo(localFeed));
-        return new GithubSource(GithubRepoUrl, null, prerelease: false);
-    }
-
     private async Task CheckForUpdatesAsync()
     {
+        // This portable beta must never pull a release from upstream.
+        var localFeed = Environment.GetEnvironmentVariable("POEPRICE_TH_UPDATE_FEED");
+        if (string.IsNullOrWhiteSpace(localFeed)) return;
         // A build is already staged and waiting to apply (on "Update now" or on exit) — re-checking
         // every 30 min would just re-download the same release. Stop once we've found one.
         if (_stagedUpdate is not null) return;
@@ -142,7 +131,7 @@ public partial class MainWindow : Window
             // spawns Velopack's Update.exe, which flashes a visible window — seen on the first delta
             // update (3.0.0 → 3.1.0). The full package is a larger download but keeps the background
             // stage truly silent; the user only ever sees the "Update now" link.
-            var mgr = new UpdateManager(ResolveUpdateSource(),
+            var mgr = new UpdateManager(new SimpleFileSource(new DirectoryInfo(localFeed)),
                 new UpdateOptions { MaximumDeltasBeforeFallback = -1 });
             AppPaths.LogUpdate($"check start; IsInstalled={mgr.IsInstalled}");
             if (!mgr.IsInstalled) return;   // dev / unpacked run — nothing to update
@@ -163,7 +152,7 @@ public partial class MainWindow : Window
             {
                 UpdateLink.Text = $"⬆ Update now: v{version} — click to install & restart";
                 UpdateLink.Visibility = Visibility.Visible;
-                // Test seam (parallels POEPRICE_UPDATE_FEED): drive the real "Update now" relaunch path
+                // Test seam (parallels POEPRICE_TH_UPDATE_FEED): drive the real "Update now" relaunch path
                 // without a synthetic mouse click. Never set in production.
                 if (Environment.GetEnvironmentVariable("POEPRICE_TEST_UPDATE_NOW") == "1")
                 {
@@ -191,20 +180,16 @@ public partial class MainWindow : Window
         if (App.DebugMode) { OpenDataFolder(); return; }
 
         var choice = System.Windows.MessageBox.Show(this,
-            "Restart with diagnostics logging enabled?\n\n" +
-            "A console window will open and detailed logs (scan_log.txt and debug_ocr.png) will be " +
-            "written to your data folder so you can attach them to a bug report.\n\n" +
-            "The app will close and reopen now.",
-            "Diagnostics", System.Windows.MessageBoxButton.OKCancel, System.Windows.MessageBoxImage.Question);
+            UiText.Get("DebugQuestion"),
+            UiText.Get("Diagnostics"), System.Windows.MessageBoxButton.OKCancel, System.Windows.MessageBoxImage.Question);
         if (choice != System.Windows.MessageBoxResult.OK) return;
 
         if (App.RelaunchWithDebug())
             Close();   // routes through Window_Closing for a clean shutdown; the new --debug copy takes over
         else
             System.Windows.MessageBox.Show(this,
-                "Couldn't restart in diagnostics mode. You can launch the app from a terminal with the " +
-                "--debug switch instead.",
-                "Diagnostics", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                UiText.Get("DebugError"),
+                UiText.Get("Diagnostics"), System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
     }
 
     private void OpenDataFolder()
@@ -260,9 +245,22 @@ public partial class MainWindow : Window
     // and capture/auto-start are read straight from _config when next needed.
     private void SettingsButton_Click(object sender, RoutedEventArgs e)
     {
+        var uiLanguage = _config.UiLanguage;
         var language = _config.GameLanguage;
         var scrollTracking = _config.ScrollTrackingEnabled;
         new SettingsWindow(_config, RefreshRumourDataAsync) { Owner = this }.ShowDialog();
+        if (uiLanguage != _config.UiLanguage)
+        {
+            UpdateRegionLabel();
+            if (_showingStalePrices) ShowStaleStatus();
+            else if (_repo is { ItemCount: > 0 })
+                UpdateStatusLabel();
+            if (_trayIcon?.ContextMenuStrip is { } menu)
+            {
+                menu.Items[0].Text = UiText.Get("TrayShow");
+                menu.Items[1].Text = UiText.Get("TrayExit");
+            }
+        }
         // The OCR recognizer/translator and the scroll-tracking code path are both chosen once when the
         // scanner starts, so changing the Game language or the scroll-tracking toggle while scanning has
         // no effect until the next start. If either changed and the scanner is running, bounce it so the
@@ -278,7 +276,7 @@ public partial class MainWindow : Window
     // Falls back to the online README if the local copy is somehow missing.
     private void HelpButton_Click(object sender, RoutedEventArgs e)
     {
-        var local = System.IO.Path.Combine(AppContext.BaseDirectory, "docs", "README.html");
+        var local = System.IO.Path.Combine(AppContext.BaseDirectory, "docs", App.ThaiUi ? "README.th.html" : "README.html");
         var target = System.IO.File.Exists(local)
             ? local
             : "https://github.com/pedro-quiterio/PoeAncientsPriceHelper#readme";
@@ -308,12 +306,14 @@ public partial class MainWindow : Window
     {
         RegionLabel.Text = _config.IsCalibrated
             ? $"x={_config.RegionX} y={_config.RegionY} {_config.RegionWidth}×{_config.RegionHeight}"
-            : "Not calibrated";
+            : UiText.Get("Uncalibrated");
     }
 
     private async Task StartupAsync()
     {
-        StatusLabel.Text = "Fetching prices from poe.ninja…";
+        _showingStalePrices = false;
+        StatusLabel.Foreground = StatusNormalBrush;
+        StatusLabel.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Fetching");
         StartStopButton.IsEnabled = false;
 
         // Stop the scanner before disposing the repo/icons it depends on (league change, initial load).
@@ -350,12 +350,12 @@ public partial class MainWindow : Window
         {
             _engine = new ScanEngine(_config, _repo, _icons, CreateCaptureBackend());
             _engine.Start();
-            StartStopButton.Content = "Stop";
+            StartStopButton.SetResourceReference(ContentProperty, "StopScan");
             StartStopButton.Background = System.Windows.Media.Brushes.DarkRed;
         }
         else
         {
-            StartStopButton.Content = "Start";
+            StartStopButton.SetResourceReference(ContentProperty, "StartScan");
             StartStopButton.Background = System.Windows.Media.Brushes.DarkGreen;
         }
         _engineWasRunning = false;
@@ -375,7 +375,7 @@ public partial class MainWindow : Window
 
     // Status-label colors: normal (matches the XAML default), amber when a refresh failed but prices
     // from an earlier fetch are still showing, red when no prices have ever loaded.
-    private static readonly System.Windows.Media.Brush StatusNormalBrush = FrozenBrush(0x66, 0x66, 0x66);
+    private static readonly System.Windows.Media.Brush StatusNormalBrush = FrozenBrush(0x99, 0x99, 0x99);
     private static readonly System.Windows.Media.Brush StatusStaleBrush = FrozenBrush(0xE0, 0xB0, 0x60);
     private static readonly System.Windows.Media.Brush StatusFailBrush = FrozenBrush(0xFF, 0x55, 0x55);
 
@@ -386,21 +386,32 @@ public partial class MainWindow : Window
         return brush;
     }
 
+    private bool _showingStalePrices;
+
     private void UpdateStatusLabel()
     {
         if (_repo is null) return;
+        _showingStalePrices = false;
         // Called after a fetch completes (initial load + each successful refresh). If we still have no
         // prices, the fetch failed — show the red state (the repo is retrying every 30s) rather than a
         // misleading "0 items loaded". This also avoids a successful-path call clobbering the failure.
         if (_repo.ItemCount == 0)
         {
             StatusLabel.Foreground = StatusFailBrush;
-            StatusLabel.Text = "Failed to get prices from poe.ninja — retrying…";
+            StatusLabel.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "FetchFailed");
             return;
         }
-        string fetched = _repo.LastFetchedAt is { } t ? t.ToString("MMM d HH:mm") : "never";
+        string fetched = _repo.LastFetchedAt is { } t ? t.ToString("MMM d HH:mm") : UiText.Get("Never");
         StatusLabel.Foreground = StatusNormalBrush;
-        StatusLabel.Text = $"{_repo.ItemCount} items loaded  ·  last fetch {fetched}";
+        StatusLabel.Text = UiText.Format("Fetched", _repo.ItemCount, fetched);
+    }
+
+    private void ShowStaleStatus()
+    {
+        _showingStalePrices = true;
+        var fetched = _repo?.LastFetchedAt is { } at ? at.ToString("MMM d HH:mm") : UiText.Get("Earlier");
+        StatusLabel.Foreground = StatusStaleBrush;
+        StatusLabel.Text = UiText.Format("Stale", fetched);
     }
 
     // A fetch failed (network error or 0 items). Prices already loaded from a prior fetch are kept, so
@@ -413,14 +424,11 @@ public partial class MainWindow : Window
             if (_repo is null) return;
             if (_repo.ItemCount > 0)
             {
-                string t = _repo.LastFetchedAt is { } at ? at.ToString("MMM d HH:mm") : "earlier";
-                StatusLabel.Foreground = StatusStaleBrush;
-                StatusLabel.Text = $"Couldn't refresh — retrying (showing last fetch {t})";
+                ShowStaleStatus();
             }
             else
             {
-                StatusLabel.Foreground = StatusFailBrush;
-                StatusLabel.Text = "Failed to get prices from poe.ninja — retrying…";
+                UpdateStatusLabel();
             }
         });
     }
@@ -460,7 +468,7 @@ public partial class MainWindow : Window
     internal void RunRitualCalibration()
     {
         var rect = CalibrationOverlay.RunOnStaThread(
-            "Drag a box around the ritual counter (e.g. \"4/4\"), then press ENTER to confirm. ESC to cancel.");
+            UiText.Get("OverlayRitual"));
         if (rect is null) return;
         _config.RitualRegionRect = rect.Value;
         ConfigStore.Save(_config);
@@ -548,6 +556,22 @@ public partial class MainWindow : Window
     // returns false so we don't start a scanner that can't read anything. Other languages always pass.
     private bool CheckOcrLanguage()
     {
+        if (PricePanelScanner.IsThai(_config.GameLanguage))
+        {
+            try
+            {
+                if (!NameTranslator.ForLanguage("th").HasEntries)
+                    throw new InvalidDataException("locales/th.json");
+                using var probe = PricePanelScanner.Create("th");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show(UiText.Get("ThaiOcrMissing") + "\n\n" + ex.Message,
+                    UiText.Get("GameLanguage"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                return false;
+            }
+        }
         if (_config.GameLanguage is not ("ru" or "ru-RU")) return true;
         try
         {
@@ -575,7 +599,7 @@ public partial class MainWindow : Window
             if (!CheckOcrLanguage()) return;
             _engine = new ScanEngine(_config, _repo, _icons, CreateCaptureBackend());
             _engine.Start();
-            StartStopButton.Content = "Stop";
+            StartStopButton.SetResourceReference(ContentProperty, "StopScan");
             StartStopButton.Background = System.Windows.Media.Brushes.DarkRed;
         }
         else
@@ -583,7 +607,7 @@ public partial class MainWindow : Window
             _engine.StopAndWait(TimeSpan.FromSeconds(2));
             _engine.Dispose();
             _engine = null;
-            StartStopButton.Content = "Start";
+            StartStopButton.SetResourceReference(ContentProperty, "StartScan");
             StartStopButton.Background = System.Windows.Media.Brushes.DarkGreen;
         }
     }
@@ -599,7 +623,7 @@ public partial class MainWindow : Window
         if (!_trayBalloonShown)
         {
             _trayIcon.ShowBalloonTip(3000, "Poe Ancients Price Helper",
-                "Still running — double-click the tray icon to restore.",
+                UiText.Get("Minimized"),
                 System.Windows.Forms.ToolTipIcon.Info);
             _trayBalloonShown = true;
         }
@@ -620,8 +644,8 @@ public partial class MainWindow : Window
         };
         _trayIcon.DoubleClick += (_, _) => RestoreFromTray();
         var menu = new System.Windows.Forms.ContextMenuStrip();
-        menu.Items.Add("Show", null, (_, _) => RestoreFromTray());
-        menu.Items.Add("Exit", null, (_, _) => ExitFromTray());
+        menu.Items.Add(UiText.Get("TrayShow"), null, (_, _) => RestoreFromTray());
+        menu.Items.Add(UiText.Get("TrayExit"), null, (_, _) => ExitFromTray());
         _trayIcon.ContextMenuStrip = menu;
     }
 

@@ -1,5 +1,12 @@
 # Poe Ancients Price Helper
 
+> **รุ่นทดลองภาษาไทยสำหรับ Windows x64** เปิด Settings → Interface language → ไทย
+> จากนั้นเลือกภาษาเกมให้ตรงกับ PoE 2 [ดูคู่มือและผลทดสอบ](docs/thai.md)
+>
+> **Thai fork.** This is a portable development build. The automatic updates and installer in the
+> upstream notes below do not apply. Use the [fork build steps](docs/thai.md) to fetch verified
+> OCR models before building or running tests. Thai OCR has been tested only on synthetic panels.
+
 A lightweight screen overlay for **Path of Exile 2**. It watches a calibrated region of your screen,
 reads the currency / reward list with OCR, looks up live prices from [poe.ninja](https://poe.ninja/poe2),
 and draws a click-through price overlay next to each item — so you never have to alt-tab to check what a
@@ -146,8 +153,11 @@ Requires the **.NET 10 SDK** ([download](https://dotnet.microsoft.com/en-us/down
 and **Windows 10 version 2004+** / Windows 11.
 
 ```sh
+# get the pinned models first (PowerShell)
+./tools/Get-ThaiModels.ps1
+
 # restore + build
-dotnet build src/
+dotnet build PoeAncientsPriceHelper.sln -c Release
 
 # run tests
 dotnet test src/PoeAncientsPriceHelper.Tests/

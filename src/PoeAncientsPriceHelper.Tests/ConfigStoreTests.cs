@@ -7,6 +7,28 @@ namespace PoeAncientsPriceHelper.Tests;
 
 public class ConfigStoreTests
 {
+    [Theory]
+    [InlineData("th", "en")]
+    [InlineData("en", "th")]
+    [InlineData("th", "th")]
+    [InlineData("en", "en")]
+    public void InterfaceAndGameLanguagesRoundTripIndependently(string ui, string game)
+    {
+        using var dir = new TempDir();
+        SaveTo(dir.Path, new AppConfig { UiLanguage = ui, GameLanguage = game, RegionWidth = 320 });
+        var cfg = LoadFrom(dir.Path);
+        Assert.Equal((ui, game, 320), (cfg.UiLanguage, cfg.GameLanguage, cfg.RegionWidth));
+    }
+
+    [Fact]
+    public void LegacyConfigDefaultsToEnglishInterfaceAndKeepsGameLanguage()
+    {
+        using var dir = new TempDir();
+        File.WriteAllText(Path.Combine(dir.Path, "config.json"), """{"GameLanguage":"ru"}""");
+        var cfg = LoadFrom(dir.Path);
+        Assert.Equal(("en", "ru"), (cfg.UiLanguage, cfg.GameLanguage));
+    }
+
     [Fact]
     public void Load_ReturnsDefaults_WhenFileDoesNotExist()
     {

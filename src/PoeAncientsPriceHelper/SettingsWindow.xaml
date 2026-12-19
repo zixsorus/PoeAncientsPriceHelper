@@ -1,8 +1,8 @@
 <Window x:Class="PoeAncientsPriceHelper.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Settings" Height="800" Width="398"
-        MaxHeight="960"
+        Title="{DynamicResource Settings}" Height="800" Width="470"
+        MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
         Icon="app.ico"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
@@ -13,7 +13,7 @@
     <Window.Resources>
         <Style x:Key="FieldLabel" TargetType="TextBlock">
             <Setter Property="Foreground" Value="#999"/>
-            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontSize" Value="12"/>
             <Setter Property="Margin" Value="0,6,0,2"/>
         </Style>
 
@@ -70,157 +70,167 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="140"/>
+            <ColumnDefinition Width="150"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
         <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="2"
-                   Text="Settings" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                   Text="{DynamicResource Settings}" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,10"/>
 
-        <TextBlock Grid.Row="1" Grid.Column="0" Text="Start/Stop key:" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
-        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
+        <TextBlock Grid.Row="1" Text="{DynamicResource UiLanguage}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
+        <ComboBox Grid.Row="1" Grid.Column="1" x:Name="UiLanguageBox" MinWidth="160" Margin="0,4"
+                  HorizontalAlignment="Left" SelectedValuePath="Tag" SelectionChanged="UiLanguageBox_SelectionChanged">
+            <ComboBoxItem Content="English" Tag="en"/>
+            <ComboBoxItem Content="ไทย" Tag="th"/>
+        </ComboBox>
+
+        <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource StartStopKey}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
+        <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
             <TextBlock x:Name="HotkeyLabel" Text="F5" VerticalAlignment="Center"
                        FontFamily="Consolas" FontSize="12" MinWidth="46"/>
-            <Button x:Name="RebindButton" Content="Rebind" Style="{StaticResource FlatButton}"
+            <Button x:Name="RebindButton" Content="{DynamicResource Rebind}" Style="{StaticResource FlatButton}"
                     Background="#2A2A2A" Foreground="#CCC" BorderBrush="#444"
                     FontSize="11" Padding="10,2" Click="RebindButton_Click"/>
         </StackPanel>
 
-        <TextBlock Grid.Row="2" Grid.Column="0" Text="Debug overlay key:" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
-        <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
+        <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource DebugKey}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
+        <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
             <TextBlock x:Name="DebugHotkeyLabel" Text="F3" VerticalAlignment="Center"
                        FontFamily="Consolas" FontSize="12" MinWidth="46"/>
-            <Button x:Name="RebindDebugButton" Content="Rebind" Style="{StaticResource FlatButton}"
+            <Button x:Name="RebindDebugButton" Content="{DynamicResource Rebind}" Style="{StaticResource FlatButton}"
                     Background="#2A2A2A" Foreground="#CCC" BorderBrush="#444"
                     FontSize="11" Padding="10,2" Click="RebindDebugButton_Click"/>
         </StackPanel>
 
-        <TextBlock Grid.Row="3" Grid.Column="0" Text="Calibrate key:" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
-        <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
+        <TextBlock Grid.Row="4" Grid.Column="0" Text="{DynamicResource CalibrateKey}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
+        <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
             <TextBlock x:Name="CalibrateHotkeyLabel" Text="F4" VerticalAlignment="Center"
                        FontFamily="Consolas" FontSize="12" MinWidth="46"/>
-            <Button x:Name="RebindCalibrateButton" Content="Rebind" Style="{StaticResource FlatButton}"
+            <Button x:Name="RebindCalibrateButton" Content="{DynamicResource Rebind}" Style="{StaticResource FlatButton}"
                     Background="#2A2A2A" Foreground="#CCC" BorderBrush="#444"
                     FontSize="11" Padding="10,2" Click="RebindCalibrateButton_Click"/>
         </StackPanel>
 
-        <TextBlock Grid.Row="4" Grid.Column="0" Text="Ritual area key:" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
-        <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
+        <TextBlock Grid.Row="5" Grid.Column="0" Text="{DynamicResource RitualKey}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
+        <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
             <TextBlock x:Name="RitualHotkeyLabel" Text="F6" VerticalAlignment="Center"
                        FontFamily="Consolas" FontSize="12" MinWidth="46"/>
-            <Button x:Name="RebindRitualButton" Content="Rebind" Style="{StaticResource FlatButton}"
+            <Button x:Name="RebindRitualButton" Content="{DynamicResource Rebind}" Style="{StaticResource FlatButton}"
                     Background="#2A2A2A" Foreground="#CCC" BorderBrush="#444"
                     FontSize="11" Padding="10,2" Click="RebindRitualButton_Click"/>
         </StackPanel>
 
-        <TextBlock Grid.Row="5" Grid.Column="0" Text="Theme:" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
-        <ComboBox Grid.Row="5" Grid.Column="1" x:Name="ThemeBox" Margin="0,4" MinWidth="120"
+        <TextBlock Grid.Row="6" Grid.Column="0" Text="{DynamicResource ThemeLabel}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
+        <ComboBox Grid.Row="6" Grid.Column="1" x:Name="ThemeBox" Margin="0,4" MinWidth="120"
                   HorizontalAlignment="Left" SelectionChanged="ThemeBox_SelectionChanged"/>
 
-        <TextBlock Grid.Row="6" Grid.Column="0" Text="Capture mode:" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
-        <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Vertical" Margin="0,4">
+        <TextBlock Grid.Row="7" Grid.Column="0" Text="{DynamicResource CaptureMode}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
+        <StackPanel Grid.Row="7" Grid.Column="1" Orientation="Vertical" Margin="0,4">
             <ComboBox x:Name="CaptureBox" MinWidth="160" HorizontalAlignment="Left"
                       SelectionChanged="CaptureBox_SelectionChanged"/>
-            <TextBlock Text="(applies on next start)" Foreground="#666" FontSize="10" Margin="0,2,0,0"/>
+            <TextBlock Text="{DynamicResource NextStart}" Foreground="#999" FontSize="12" Margin="0,2,0,0"/>
         </StackPanel>
 
-        <TextBlock Grid.Row="7" Grid.Column="0" Text="Game language:" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
-        <StackPanel Grid.Row="7" Grid.Column="1" Orientation="Vertical" Margin="0,4">
+        <TextBlock Grid.Row="8" Grid.Column="0" Text="{DynamicResource GameLanguage}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
+        <StackPanel Grid.Row="8" Grid.Column="1" Orientation="Vertical" Margin="0,4">
             <ComboBox x:Name="LanguageBox" MinWidth="160" HorizontalAlignment="Left"
                       SelectionChanged="LanguageBox_SelectionChanged"/>
-            <TextBlock Text="Match your PoE 2 client language so item names are priced. (applies when Settings closes)"
-                       Foreground="#666" FontSize="10" TextWrapping="Wrap" Margin="0,2,0,0"/>
+            <TextBlock Text="{DynamicResource GameLanguageHelp}"
+                       Foreground="#999" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+            <TextBlock x:Name="ThaiGameWarningLabel" Text="{DynamicResource ThaiGameWarning}"
+                       Foreground="#E0B060" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"/>
         </StackPanel>
 
-        <CheckBox Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="2" x:Name="AutoStartBox"
+        <CheckBox Grid.Row="9" Grid.Column="0" Grid.ColumnSpan="2" x:Name="AutoStartBox"
                   Margin="0,12,0,0" Foreground="#CCC" FontSize="12"
-                  Content="Auto-start scanning and minimize to tray on launch"
+                  Content="{DynamicResource AutoStart}"
                   Checked="AutoStartBox_Changed" Unchecked="AutoStartBox_Changed"/>
-        <TextBlock Grid.Row="9" Grid.Column="0" Grid.ColumnSpan="2" VerticalAlignment="Top"
-                   Text="Only applies once a region is calibrated. Just open the app and it starts in the tray."
-                   Foreground="#666" FontSize="10" TextWrapping="Wrap" Margin="0,4,0,0"/>
-
-        <StackPanel Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Vertical" Margin="0,14,0,0">
-            <CheckBox x:Name="PauseWhenUnfocusedBox" Foreground="#CCC" FontSize="12"
-                      Content="Only scan while Path of Exile is the active window"
-                      Checked="PauseWhenUnfocusedBox_Changed" Unchecked="PauseWhenUnfocusedBox_Changed"/>
-            <TextBlock Foreground="#666" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,0"
-                       Text="On by default: pricing pauses when you alt-tab away and resumes when you return. Turn off to keep scanning even when the game isn't in front (uses more CPU in the background)."/>
-            <CheckBox x:Name="ScrollTrackingBox" Foreground="#CCC" FontSize="12" Margin="0,10,0,0"
-                      Content="Follow the panel while scrolling (experimental)"
-                      Checked="ScrollTrackingBox_Changed" Unchecked="ScrollTrackingBox_Changed"/>
-            <TextBlock Foreground="#666" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,0"
-                       Text="Off by default. Keeps prices attached to their rows as the reward list scrolls, and remembers off-screen rows. Reshapes the scanner (higher capture rate), so it is experimental. Applies on the next Start."/>
-        </StackPanel>
+        <TextBlock Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="2" VerticalAlignment="Top"
+                   Text="{DynamicResource AutoStartHelp}"
+                   Foreground="#999" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
 
         <StackPanel Grid.Row="11" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Vertical" Margin="0,14,0,0">
-            <CheckBox x:Name="RumourEnabledBox" Foreground="#CCC" FontSize="12"
-                      Content="Enable Island Rumour helper (experimental)"
-                      Checked="RumourEnabledBox_Changed" Unchecked="RumourEnabledBox_Changed"/>
-            <TextBlock Foreground="#888" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,0"
-                       Text="Experimental: auto-detects the Atlas rumour panel and shows ratings from a community spreadsheet. OCR can misread names and some rumours may be missing."/>
+            <CheckBox x:Name="PauseWhenUnfocusedBox" Foreground="#CCC" FontSize="12"
+                      Content="{DynamicResource FocusGate}"
+                      Checked="PauseWhenUnfocusedBox_Changed" Unchecked="PauseWhenUnfocusedBox_Changed"/>
+            <TextBlock Foreground="#999" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"
+                       Text="{DynamicResource FocusGateHelp}"/>
+            <CheckBox x:Name="ScrollTrackingBox" Foreground="#CCC" FontSize="12" Margin="0,10,0,0"
+                      Content="{DynamicResource ScrollTracking}"
+                      Checked="ScrollTrackingBox_Changed" Unchecked="ScrollTrackingBox_Changed"/>
+            <TextBlock Foreground="#999" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"
+                       Text="{DynamicResource ScrollTrackingHelp}"/>
         </StackPanel>
 
-        <TextBlock Grid.Row="12" Grid.Column="0" Text="Rumour scan rate:" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
-        <StackPanel Grid.Row="12" Grid.Column="1" Orientation="Vertical" Margin="0,4">
+        <StackPanel Grid.Row="12" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Vertical" Margin="0,14,0,0">
+            <CheckBox x:Name="RumourEnabledBox" Foreground="#CCC" FontSize="12"
+                      Content="{DynamicResource Rumours}"
+                      Checked="RumourEnabledBox_Changed" Unchecked="RumourEnabledBox_Changed"/>
+            <TextBlock Foreground="#999" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"
+                       Text="{DynamicResource RumoursHelp}"/>
+        </StackPanel>
+
+        <TextBlock Grid.Row="13" Grid.Column="0" Text="{DynamicResource RumourRate}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
+        <StackPanel Grid.Row="13" Grid.Column="1" Orientation="Vertical" Margin="0,4">
             <ComboBox x:Name="RumourIntervalBox" MinWidth="160" HorizontalAlignment="Left"
                       SelectionChanged="RumourIntervalBox_SelectionChanged"/>
-            <TextBlock Text="Only scans while the World map is open." Foreground="#666" FontSize="10" Margin="0,2,0,0"/>
+            <TextBlock Text="{DynamicResource RumourRateHelp}" Foreground="#999" FontSize="12" Margin="0,2,0,0"/>
         </StackPanel>
 
-        <StackPanel Grid.Row="13" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Vertical" Margin="0,12,0,0">
-            <Button x:Name="RefreshRumoursButton" Content="Refresh rumour data from sheet"
+        <StackPanel Grid.Row="14" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Vertical" Margin="0,12,0,0">
+            <Button x:Name="RefreshRumoursButton" Content="{DynamicResource RumourRefresh}"
                     Style="{StaticResource FlatButton}" Background="#2A2A2A" Foreground="#CCC" BorderBrush="#444"
                     FontSize="11" HorizontalAlignment="Left" Padding="10,4" Click="RefreshRumoursButton_Click"/>
-            <Button x:Name="RumourSourceButton" Content="Open the data spreadsheet (community-maintained)"
+            <Button x:Name="RumourSourceButton" Content="{DynamicResource RumourSource}"
                     Style="{StaticResource FlatButton}" Background="#2A2A2A" Foreground="#CCC" BorderBrush="#444"
                     FontSize="11" HorizontalAlignment="Left" Padding="10,4" Margin="0,6,0,0" Click="RumourSourceButton_Click"/>
-            <TextBlock x:Name="RumourRefreshStatus" Text="" Foreground="#888" FontSize="10"
+            <TextBlock x:Name="RumourRefreshStatus" Text="" Foreground="#999" FontSize="12"
                        Margin="0,4,0,0" TextWrapping="Wrap"/>
 
             <Border Height="1" Background="#2A2A2A" Margin="0,12,0,10"/>
             <CheckBox x:Name="RumourAutoWorldBox" Foreground="#CCC" FontSize="12"
-                      Content="Auto-detect the Atlas map (recommended)"
+                      Content="{DynamicResource DetectAtlas}"
                       Checked="RumourAutoWorldBox_Changed" Unchecked="RumourAutoWorldBox_Changed"/>
-            <TextBlock Foreground="#888" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,0"
-                       Text="The helper finds the &quot;WORLD&quot; label (or &quot;ATLAS&quot; on a controller) at the top-centre of the Atlas automatically. If rumours don't appear in windowed or custom-resolution modes, turn this off and mark whichever label your UI shows. A manual region only covers one label, so if you switch input modes, keep auto-detect on."/>
-            <Button x:Name="SetWorldRegionButton" Content="Set WORLD region…"
+            <TextBlock Foreground="#999" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"
+                       Text="{DynamicResource DetectAtlasHelp}"/>
+            <Button x:Name="SetWorldRegionButton" Content="{DynamicResource SetWorld}"
                     Style="{StaticResource FlatButton}" Background="#2A2A2A" Foreground="#CCC" BorderBrush="#444"
                     FontSize="11" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0" Click="SetWorldRegionButton_Click"/>
-            <TextBlock x:Name="WorldRegionLabel" Text="" Foreground="#888" FontSize="10"
+            <TextBlock x:Name="WorldRegionLabel" Text="" Foreground="#999" FontSize="12"
                        Margin="0,4,0,0" TextWrapping="Wrap"/>
         </StackPanel>
 
         <!-- Ritual chime helper (test branch): enable + region + chime file. -->
-        <StackPanel Grid.Row="14" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Vertical" Margin="0,14,0,0">
+        <StackPanel Grid.Row="15" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Vertical" Margin="0,14,0,0">
             <Border Height="1" Background="#2A2A2A" Margin="0,0,0,10"/>
             <CheckBox x:Name="RitualEnabledBox" Foreground="#CCC" FontSize="12"
-                      Content="Enable ritual chime (experimental)"
+                      Content="{DynamicResource Ritual}"
                       Checked="RitualEnabledBox_Changed" Unchecked="RitualEnabledBox_Changed"/>
-            <TextBlock Foreground="#888" FontSize="10" TextWrapping="Wrap" Margin="0,3,0,0"
-                       Text="Watches a screen region for the ritual tribute counter (e.g. 4/4) and plays a chime once when it fills. Calibrate the region over the counter first (F6 or the button below)."/>
+            <TextBlock Foreground="#999" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"
+                       Text="{DynamicResource RitualHelp}"/>
 
-            <Button x:Name="SetRitualRegionButton" Content="Set ritual area…"
+            <Button x:Name="SetRitualRegionButton" Content="{DynamicResource SetRitual}"
                     Style="{StaticResource FlatButton}" Background="#2A2A2A" Foreground="#CCC" BorderBrush="#444"
                     FontSize="11" HorizontalAlignment="Left" Padding="10,4" Margin="0,8,0,0" Click="SetRitualRegionButton_Click"/>
-            <TextBlock x:Name="RitualRegionLabel" Text="" Foreground="#888" FontSize="10"
+            <TextBlock x:Name="RitualRegionLabel" Text="" Foreground="#999" FontSize="12"
                        Margin="0,4,0,0" TextWrapping="Wrap"/>
 
-            <TextBlock Text="Chime sound:" Style="{StaticResource FieldLabel}" Margin="0,10,0,2"/>
+            <TextBlock Text="{DynamicResource Chime}" Style="{StaticResource FieldLabel}" Margin="0,10,0,2"/>
             <StackPanel Orientation="Horizontal">
-                <Button x:Name="BrowseChimeButton" Content="Browse…"
+                <Button x:Name="BrowseChimeButton" Content="{DynamicResource Browse}"
                         Style="{StaticResource FlatButton}" Background="#2A2A2A" Foreground="#CCC" BorderBrush="#444"
                         FontSize="11" Padding="10,4" Click="BrowseChimeButton_Click"/>
-                <Button x:Name="TestChimeButton" Content="Test"
+                <Button x:Name="TestChimeButton" Content="{DynamicResource TestChime}"
                         Style="{StaticResource FlatButton}" Background="#2A2A2A" Foreground="#CCC" BorderBrush="#444"
                         FontSize="11" Padding="14,4" Margin="6,0,0,0" Click="TestChimeButton_Click"/>
-                <Button x:Name="ResetChimeButton" Content="Use default"
+                <Button x:Name="ResetChimeButton" Content="{DynamicResource DefaultChime}"
                         Style="{StaticResource FlatButton}" Background="#2A2A2A" Foreground="#CCC" BorderBrush="#444"
                         FontSize="11" Padding="10,4" Margin="6,0,0,0" Click="ResetChimeButton_Click"/>
             </StackPanel>
-            <TextBlock x:Name="RitualChimeLabel" Text="" Foreground="#888" FontSize="10"
+            <TextBlock x:Name="RitualChimeLabel" Text="" Foreground="#999" FontSize="12"
                        Margin="0,4,0,0" TextWrapping="Wrap"/>
         </StackPanel>
     </Grid>

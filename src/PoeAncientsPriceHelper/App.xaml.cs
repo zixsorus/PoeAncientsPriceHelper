@@ -9,6 +9,14 @@ namespace PoeAncientsPriceHelper;
 
 public partial class App : System.Windows.Application
 {
+    private static UiText? _ui;
+    internal static volatile bool ThaiUi;
+    internal static void SetUiLanguage(string? language)
+    {
+        (_ui ??= new UiText(Current.Resources)).Apply(language);
+        ThaiUi = language == "th";
+    }
+
     internal static bool DebugMode { get; private set; }
 
     // Set by MainWindow once an update is downloaded/staged. Held statically (not read off MainWindow)
@@ -105,11 +113,11 @@ public partial class App : System.Windows.Application
     protected override void OnStartup(StartupEventArgs e)
     {
         // Headless OCR repro: run the real OCR pipeline on a screenshot and print what it sees.
-        //   PoeAncientsPriceHelper.exe --ocr-test <imagePath>
+        //   PoeAncientsPriceHelper.exe --ocr-test <imagePath> [th] (explicit th uses a pre-cropped panel)
         if (e.Args.Length >= 2 && e.Args[0] == "--ocr-test")
         {
-            RunOcrTest(e.Args[1]);
-            Environment.Exit(0);
+            var success = RunOcrTest(e.Args[1], e.Args.Length > 2 && PricePanelScanner.IsThai(e.Args[2]));
+            Environment.Exit(success ? 0 : 1);
             return;
         }
 
@@ -355,15 +363,15 @@ public partial class App : System.Windows.Application
         }
     }
 
-    private static void RunOcrTest(string imagePath)
+    private static bool RunOcrTest(string imagePath, bool thaiPanel)
     {
         var outPath = System.IO.Path.Combine(AppPaths.DataDir, "ocr_test.txt");
         var lines = new List<string>();
         void Out(string s) => lines.Add(s);
         try
         {
-            var config = ConfigStore.Load();
-            var r = config.RegionRect;
+            var config = thaiPanel ? new AppConfig { GameLanguage = "th" } : ConfigStore.Load();
+            var r = thaiPanel ? System.Drawing.Rectangle.Empty : config.RegionRect;
             Out($"[ocr-test] image='{imagePath}' region={r}");
             using var full = (System.Drawing.Bitmap)System.Drawing.Image.FromFile(imagePath);
             Out($"[ocr-test] image size {full.Width}x{full.Height}");
@@ -376,16 +384,23 @@ public partial class App : System.Windows.Application
             using (var g = System.Drawing.Graphics.FromImage(region))
                 g.DrawImage(full, new System.Drawing.Rectangle(0, 0, rect.Width, rect.Height), rect, System.Drawing.GraphicsUnit.Pixel);
 
-            var scanner = new OcrScanner(Out, debug: true, config.GameLanguage);   // --ocr-test wants the dump + the game-language recognizer
+            using var scanner = PricePanelScanner.Create(config.GameLanguage, Out, debug: true);   // --ocr-test wants the dump + the game-language recognizer
             var rows = scanner.Scan(region);
             Out($"[ocr-test] merged {rows.Count} rows:");
+            var names = PricePanelScanner.IsThai(config.GameLanguage) ? NameTranslator.ForLanguage("th") : null;
             foreach (var row in rows)
-                Out($"    y={row.CenterY} mult={row.Multiplier} norm='{row.NormalizedName}' raw='{row.RawText}'");
+            {
+                string key = names is null ? "" : $" key='{ThaiPanel.Key(row, names) ?? "?"}'";
+                Out($"    y={row.CenterY} mult={row.Multiplier}{key} norm='{row.NormalizedName}' raw='{row.RawText}'");
+            }
+            System.IO.File.WriteAllLines(outPath, lines);
+            return true;
         }
         catch (Exception ex)
         {
             Out($"[ocr-test] ERROR {ex}");
         }
         try { System.IO.File.WriteAllLines(outPath, lines); } catch { }
+        return false;
     }
 }

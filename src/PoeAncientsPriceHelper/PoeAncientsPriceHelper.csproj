@@ -79,6 +79,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Content Include="tessdata/*" Exclude="tessdata/*.partial" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <PackageReference Include="Tesseract" Version="5.2.0" />
     <PackageReference Include="Velopack" Version="1.2.0" />
     <PackageReference Include="WPF-UI" Version="4.3.0" />
     <PackageReference Include="SharpHook" Version="7.1.2" />

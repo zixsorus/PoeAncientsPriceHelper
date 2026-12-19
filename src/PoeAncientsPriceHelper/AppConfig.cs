@@ -54,6 +54,8 @@ internal sealed class AppConfig
     // names into the English keys poe.ninja prices by. "en" (default) loads no map — English client,
     // identity pass-through. Other codes (de/pt/ru/sp, …) match a locales\<code>.json file.
     public string GameLanguage { get; set; } = "en";
+    // The interface language never changes the game recognizer or its item-name map.
+    public string UiLanguage { get; set; } = "en";
     // UI theme preset name. Default "Toxic" (dark green gradient).
     public string Theme { get; set; } = "Toxic";
     // When true (and a region is calibrated), launching the app auto-starts scanning and minimizes to

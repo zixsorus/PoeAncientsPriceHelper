@@ -73,6 +73,7 @@ public class LocaleFilesTests
         Assert.Contains("pt", codes);
         Assert.Contains("ru", codes);
         Assert.Contains("sp", codes);
+        Assert.Contains("th", codes);
         Assert.DoesNotContain("en", codes);
         Assert.All(locales, l => Assert.False(string.IsNullOrWhiteSpace(l.DisplayName)));
     }
@@ -114,13 +115,13 @@ public class LocaleFilesTests
     }
 
     // Guard the guards: the four data-integrity checks below all pass vacuously if LoadRawLocales
-    // reads nothing (a broken glob/parse), so assert it actually sees the six populated seed files
+    // reads nothing (a broken glob/parse), so assert it actually sees the seven populated seed files
     // (de/fr/pt/ru/sp, plus the zh-TW seed that made the settings list and the CJK row gates real).
     [Fact]
     public void LoadRawLocales_SeesAllSeedFilesWithEntries()
     {
         var locales = LoadRawLocales();
-        Assert.Equal(new[] { "de", "fr", "pt", "ru", "sp", "zh-TW" }, locales.Keys.OrderBy(c => c, StringComparer.Ordinal));
+        Assert.Equal(new[] { "de", "fr", "pt", "ru", "sp", "th", "zh-TW" }, locales.Keys.OrderBy(c => c, StringComparer.Ordinal));
         Assert.All(locales.Values, e => Assert.True(e.Count > 100, $"seed file unexpectedly small ({e.Count} entries)"));
     }
 

@@ -23,6 +23,30 @@ public class ScrollTrackingTests
         new(y, name, 1, 100, true, qty, name, true, MultiplierExplicit: true);
 
     [Fact]
+    public void ThaiPanelDoesNotInheritAnOldQuantityOrRowsMissingFromANewScan()
+    {
+        var frame = Frame(300);
+        var session = new ScrollTrackingSession();
+        session.Observe(frame);
+        session.Accept([Row(200, "chaos", 4)], frame, 0, session.Epoch);
+        session.Accept([Row(200, "chaos") with { MultiplierExplicit = false }], frame, 0, session.Epoch, invalidateMisses: true);
+        Assert.Equal(1, Assert.Single(session.Visible()).Multiplier);
+        session.Accept([], frame, 0, session.Epoch, invalidateMisses: true);
+        Assert.Empty(session.Visible());
+    }
+
+    [Fact]
+    public void ThaiMissClearsOnlyTheUncertainPosition()
+    {
+        var frame = Frame(300);
+        var session = new ScrollTrackingSession();
+        session.Observe(frame);
+        session.Accept([Row(200, "chaos", 4), Row(300, "iron rune")], frame, 0, session.Epoch);
+        session.Accept([Row(200, "chaos") with { HasPrice = false }, Row(300, "iron rune")], frame, 0, session.Epoch, invalidateMisses: true);
+        Assert.Equal("iron rune", Assert.Single(session.Visible()).Name);
+    }
+
+    [Fact]
     public void Matcher_EstimatesScrollExactly()
     {
         var motion = VerticalScrollMatcher.Match(Frame(300), Frame(350));

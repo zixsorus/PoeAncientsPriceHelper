@@ -15,7 +15,7 @@ internal sealed record OcrRow(string NormalizedName, string RawText, int CenterY
 // row extraction Scan performs.
 internal sealed record OcrTextLine(string Text, System.Drawing.Rectangle Bounds);
 
-internal sealed class OcrScanner
+internal sealed class OcrScanner : IPricePanelScanner
 {
     private readonly OcrEngine _engine;
     private readonly Action<string>? _log;
@@ -255,7 +255,7 @@ internal sealed class OcrScanner
         return Math.Max(1, Math.Min(UpscaleFactor, Math.Min(byWidth, byHeight)));
     }
 
-    private static Bitmap CropBitmap(Bitmap src, int x, int y, int w, int h)
+    internal static Bitmap CropBitmap(Bitmap src, int x, int y, int w, int h)
     {
         var dst = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
         using var g = Graphics.FromImage(dst);
@@ -326,7 +326,7 @@ internal sealed class OcrScanner
         return Math.Clamp((int)Math.Round((top + bottom) / 2.0 / scale), 0, bitmapHeight - 1);
     }
 
-    private static Bitmap Upscale(Bitmap src, int factor)
+    internal static Bitmap Upscale(Bitmap src, int factor)
     {
         var dst = new Bitmap(src.Width * factor, src.Height * factor, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
         using var g = Graphics.FromImage(dst);
@@ -434,7 +434,7 @@ internal sealed class OcrScanner
 
     // PoE list panel has light text on a textured dark background. Feed Windows OCR dark text on
     // a light background, which is the shape most OCR engines handle more consistently.
-    private static Bitmap Preprocess(Bitmap src)
+    internal static Bitmap Preprocess(Bitmap src)
     {
         var dst = new Bitmap(src.Width, src.Height, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
         using var g = Graphics.FromImage(dst);

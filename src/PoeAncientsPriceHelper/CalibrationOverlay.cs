@@ -23,12 +23,12 @@ internal sealed class CalibrationOverlay : Form
     private readonly Bitmap _screenSnapshot;
     private readonly string _instruction;
 
-    private const string DefaultInstruction =
-        "Drag a box around the item list panel, then press ENTER to confirm. ESC to cancel.";
+    private readonly string _confirm;
 
-    public CalibrationOverlay(string? instruction = null)
+    private CalibrationOverlay(string instruction, string confirm, string title)
     {
-        _instruction = instruction ?? DefaultInstruction;
+        _instruction = instruction;
+        _confirm = confirm;
         FormBorderStyle = FormBorderStyle.None;
         TopMost = true;
         ShowInTaskbar = false;
@@ -38,7 +38,7 @@ internal sealed class CalibrationOverlay : Form
         DoubleBuffered = true;
         KeyPreview = true;
         Cursor = Cursors.Cross;
-        Text = "PoeAncientsPriceHelper - Calibration";
+        Text = title;
 
         // Span the whole virtual desktop (all monitors) so the region can be drawn on any of them, not
         // just the primary (#3). On multi-monitor setups VirtualScreen.Location can be negative (a
@@ -153,7 +153,7 @@ internal sealed class CalibrationOverlay : Form
         // secondary). The selection rects are stored in physical coords, so convert them for drawing.
         var primary = Screen.PrimaryScreen!.Bounds;
         var titleAt = PointToClient(new Point(primary.Left + 30, primary.Top + 30));
-        g.DrawString(_instruction, titleFont, fg, titleAt.X, titleAt.Y);
+        g.DrawString(_instruction, titleFont, fg, new RectangleF(titleAt.X, titleAt.Y, primary.Width - 60, primary.Height - 60));
 
         if (_currentDragScreen.Width > 0)
         {
@@ -165,20 +165,24 @@ internal sealed class CalibrationOverlay : Form
             var clientRect = RectangleToClient(_confirmedRectScreen);
             using var pen2 = new Pen(Color.LimeGreen, 3);
             g.DrawRectangle(pen2, clientRect);
-            g.DrawString("Press ENTER to confirm, drag to redo", subFont, fg,
+            g.DrawString(_confirm, subFont, fg,
                 clientRect.Left, clientRect.Bottom + 6);
         }
     }
 
     public static Rectangle? RunOnStaThread(string? instruction = null)
     {
+        // Resolve WPF strings before the UI thread waits for the WinForms overlay.
+        instruction ??= UiText.Get("OverlayList");
+        string confirm = UiText.Get("OverlayConfirm");
+        string title = UiText.Get("OverlayTitle");
         Rectangle? result = null;
         var thread = new Thread(() =>
         {
             // DPI awareness is set process-wide via app.manifest (Per-Monitor-V2). The old
             // Application.SetHighDpiMode(PerMonitorV2) call here was a no-op — the WPF process had
             // already locked its DPI mode by the time calibration runs.
-            using var form = new CalibrationOverlay(instruction);
+            using var form = new CalibrationOverlay(instruction, confirm, title);
             if (form.ShowDialog() == DialogResult.OK)
                 result = form.RegionRectResult;
         });

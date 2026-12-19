@@ -34,6 +34,8 @@ public partial class SettingsWindow : Window
     private void Populate()
     {
         _loading = true;
+        UiLanguageBox.SelectedValue = _config.UiLanguage == "th" ? "th" : "en";
+        UpdateThaiWarning();
 
         HotkeyLabel.Text = HotkeyBinding.Display(HotkeyBinding.ParseChord(_config.StartStopHotkey));
         DebugHotkeyLabel.Text = HotkeyBinding.Display(HotkeyBinding.ParseChord(_config.DebugHotkey));
@@ -46,15 +48,15 @@ public partial class SettingsWindow : Window
         // Two backends: "GDI" forces legacy BitBlt; anything else is WGC (GPU) with GDI fallback.
         // Tag carries the value persisted to config.CaptureBackend.
         CaptureBox.Items.Clear();
-        CaptureBox.Items.Add(new ComboBoxItem { Content = "Auto (GPU + fallback)", Tag = "Auto" });
-        CaptureBox.Items.Add(new ComboBoxItem { Content = "Legacy (GDI)", Tag = "GDI" });
+        CaptureBox.Items.Add(new ComboBoxItem { Content = UiText.Get("CaptureAuto"), Tag = "Auto" });
+        CaptureBox.Items.Add(new ComboBoxItem { Content = UiText.Get("CaptureLegacy"), Tag = "GDI" });
         CaptureBox.SelectedIndex = _config.CaptureBackend == "GDI" ? 1 : 0;
 
         // Game language (#29): English (no translation) first, then every locale file the app found.
         // Tag carries the code persisted to config.GameLanguage; the engine builds its translator from
         // it on next start. Unknown saved code (e.g. a removed file) falls back to English for display.
         LanguageBox.Items.Clear();
-        LanguageBox.Items.Add(new ComboBoxItem { Content = "English (default)", Tag = "en" });
+        LanguageBox.Items.Add(new ComboBoxItem { Content = UiText.Get("EnglishDefault"), Tag = "en" });
         foreach (var loc in NameTranslator.AvailableLocales())
             LanguageBox.Items.Add(new ComboBoxItem { Content = loc.DisplayName, Tag = loc.Code });
         var langItems = LanguageBox.Items.Cast<ComboBoxItem>().ToList();
@@ -71,9 +73,9 @@ public partial class SettingsWindow : Window
         // (the stored value is left untouched until the user picks one).
         RumourEnabledBox.IsChecked = _config.RumourHelperEnabled;
         RumourIntervalBox.Items.Clear();
-        RumourIntervalBox.Items.Add(new ComboBoxItem { Content = "Fast (1.2s)", Tag = 1200 });
-        RumourIntervalBox.Items.Add(new ComboBoxItem { Content = "Normal (1.8s)", Tag = 1800 });
-        RumourIntervalBox.Items.Add(new ComboBoxItem { Content = "Relaxed (3s)", Tag = 3000 });
+        RumourIntervalBox.Items.Add(new ComboBoxItem { Content = UiText.Get("Fast"), Tag = 1200 });
+        RumourIntervalBox.Items.Add(new ComboBoxItem { Content = UiText.Get("Normal"), Tag = 1800 });
+        RumourIntervalBox.Items.Add(new ComboBoxItem { Content = UiText.Get("Relaxed"), Tag = 3000 });
         var items = RumourIntervalBox.Items.Cast<ComboBoxItem>().ToList();
         RumourIntervalBox.SelectedItem =
             items.FirstOrDefault(i => (int)i.Tag! == _config.RumourScanIntervalMs)
@@ -94,11 +96,11 @@ public partial class SettingsWindow : Window
     private void UpdateRitualUi()
     {
         RitualRegionLabel.Text = _config.IsRitualCalibrated
-            ? $"Region: x={_config.RitualRegionX} y={_config.RitualRegionY} {_config.RitualRegionWidth}×{_config.RitualRegionHeight}"
-            : "No region set yet — click “Set ritual area…” and drag a box over the counter.";
+            ? UiText.Get("RegionLabelText") + $" x={_config.RitualRegionX} y={_config.RitualRegionY} {_config.RitualRegionWidth}×{_config.RitualRegionHeight}"
+            : UiText.Get("RitualUnset");
         RitualChimeLabel.Text = string.IsNullOrWhiteSpace(_config.RitualChimePath)
-            ? "Using the bundled default chime."
-            : $"Custom: {_config.RitualChimePath}";
+            ? UiText.Get("ChimeDefault")
+            : UiText.Format("CustomChime", _config.RitualChimePath);
     }
 
     // Reflect the current auto-detect / manual-region state: the "Set WORLD region" button is only
@@ -111,8 +113,8 @@ public partial class SettingsWindow : Window
         WorldRegionLabel.Text = !manual
             ? ""
             : _config.HasManualWorldRegion
-                ? $"WORLD region: x={_config.RumourWorldX} y={_config.RumourWorldY} {_config.RumourWorldWidth}×{_config.RumourWorldHeight}"
-                : "No region set yet — open the Atlas in-game, then click “Set WORLD region…”.";
+                ? UiText.Get("WorldRegion") + $" x={_config.RumourWorldX} y={_config.RumourWorldY} {_config.RumourWorldWidth}×{_config.RumourWorldHeight}"
+                : UiText.Get("WorldUnset");
     }
 
     protected override void OnKeyDown(System.Windows.Input.KeyEventArgs e)
@@ -138,10 +140,25 @@ public partial class SettingsWindow : Window
         ConfigStore.Save(_config);   // read by the engine the next time it starts
     }
 
+    private void UiLanguageBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || UiLanguageBox.SelectedValue is not string code) return;
+        _config.UiLanguage = code;
+        ConfigStore.Save(_config);
+        App.SetUiLanguage(code);
+        // Rebuild the programmatic options too. Populate suppresses every change handler.
+        Populate();
+        RumourRefreshStatus.Text = "";
+    }
+
+    private void UpdateThaiWarning() =>
+        ThaiGameWarningLabel.Visibility = _config.GameLanguage == "th" ? Visibility.Visible : Visibility.Collapsed;
+
     private void LanguageBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_loading || LanguageBox.SelectedItem is not ComboBoxItem { Tag: string code }) return;
         _config.GameLanguage = code;
+        UpdateThaiWarning();
         ConfigStore.Save(_config);   // the engine reads this to build its translator the next time it starts
     }
 
@@ -205,7 +222,7 @@ public partial class SettingsWindow : Window
         try
         {
             rect = CalibrationOverlay.RunOnStaThread(
-                "Open the Atlas in-game, then drag a box around the \"WORLD\" label at the top. ENTER to confirm, ESC to cancel.");
+                UiText.Get("OverlayWorld"));
         }
         finally
         {
@@ -240,15 +257,19 @@ public partial class SettingsWindow : Window
     {
         if (_refreshRumours is null) return;
         RefreshRumoursButton.IsEnabled = false;
-        RumourRefreshStatus.Text = "Refreshing from sheet…";
+        RumourRefreshStatus.ToolTip = null;
+        RumourRefreshStatus.Text = UiText.Get("Refreshing");
         try
         {
             var result = await _refreshRumours();
-            RumourRefreshStatus.Text = result.Message;
+            RumourRefreshStatus.Text = result.Success
+                ? UiText.Format("RumoursUpdated", result.Count)
+                : _config.UiLanguage == "th" ? UiText.Get("RumoursError") : result.Message;
+            RumourRefreshStatus.ToolTip = result.Success ? null : result.Message;
         }
         catch (Exception ex)
         {
-            RumourRefreshStatus.Text = $"Refresh failed: {ex.Message}";
+            RumourRefreshStatus.Text = UiText.Format("RefreshError", ex.Message);
         }
         finally
         {
@@ -276,7 +297,7 @@ public partial class SettingsWindow : Window
         try
         {
             rect = CalibrationOverlay.RunOnStaThread(
-                "Drag a box around the ritual counter (e.g. \"4/4\"), then press ENTER to confirm. ESC to cancel.");
+                UiText.Get("OverlayRitual"));
         }
         finally
         {
@@ -293,8 +314,8 @@ public partial class SettingsWindow : Window
     {
         var dlg = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Choose a ritual chime sound",
-            Filter = "Audio files (*.wav;*.mp3;*.wma)|*.wav;*.mp3;*.wma|All files (*.*)|*.*",
+            Title = UiText.Get("ChooseChime"),
+            Filter = UiText.Get("AudioFilter"),
             CheckFileExists = true,
         };
         if (dlg.ShowDialog(this) != true) return;
@@ -348,7 +369,7 @@ public partial class SettingsWindow : Window
         _rebindButton = button;
         _rebindLabel = label;
         SetRebindButtonsEnabled(false);
-        button.Content = "Press a key or chord… (Esc to cancel)";
+        button.Content = UiText.Get("RebindPrompt");
         App.BeginHotkeyCapture(action, OnHotkeyCaptured);   // outcome arrives on the UI thread
     }
 
@@ -382,7 +403,7 @@ public partial class SettingsWindow : Window
                 break;
             case App.CaptureOutcome.Reserved:
                 if (_rebindButton is not null)
-                    _rebindButton.Content = $"{HotkeyBinding.Display(chord)} is in use — try another";
+                    _rebindButton.Content = UiText.Format("RebindBusy", HotkeyBinding.Display(chord));
                 break;
             case App.CaptureOutcome.Cancelled:
                 EndRebind();
@@ -392,7 +413,7 @@ public partial class SettingsWindow : Window
 
     private void EndRebind()
     {
-        if (_rebindButton is not null) _rebindButton.Content = "Rebind";
+        if (_rebindButton is not null) _rebindButton.SetResourceReference(ContentProperty, "Rebind");
         _rebindButton = null;
         _rebindLabel = null;
         SetRebindButtonsEnabled(true);
@@ -400,6 +421,7 @@ public partial class SettingsWindow : Window
 
     private void SetRebindButtonsEnabled(bool enabled)
     {
+        UiLanguageBox.IsEnabled = enabled;
         RebindButton.IsEnabled = enabled;
         RebindDebugButton.IsEnabled = enabled;
         RebindCalibrateButton.IsEnabled = enabled;

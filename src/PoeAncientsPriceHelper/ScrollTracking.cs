@@ -137,9 +137,16 @@ internal sealed class ScrollTrackingSession
         _failures = 0; Aligned = true;
     }
 
-    public void Accept(IReadOnlyList<PriceRow> reads, ScrollFrame source, int sourceOffset, int sourceEpoch)
+    public void Accept(IReadOnlyList<PriceRow> reads, ScrollFrame source, int sourceOffset, int sourceEpoch, bool invalidateMisses = false)
     {
         if (sourceEpoch != Epoch) return;
+        if (invalidateMisses)
+        {
+            // A new Thai scan replaces the visible source range, including missing rows
+            // and quantities. Cached positions outside that viewport remain independent.
+            _entries.RemoveAll(e => e.DocumentY >= sourceOffset
+                && e.DocumentY < sourceOffset + source.Height * source.Scale);
+        }
         foreach (var read in reads.Where(r => r.HasPrice))
         {
             var signature = source.Fingerprint(read.CenterY);

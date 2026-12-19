@@ -10,6 +10,7 @@ internal sealed class ScanEngine : IDisposable
     private readonly IconCache _icons;
     private readonly IScreenCaptureBackend _capture;
     private readonly NameTranslator _translator;
+    private readonly bool _thai;
     private CancellationTokenSource? _cts;
     private Task? _loopTask;
     private Dictionary<string, int> _lastPositions = new();
@@ -57,6 +58,7 @@ internal sealed class ScanEngine : IDisposable
         _capture = capture;
         // Localized-client support (#29): maps OCR'd non-English names → English price keys for the
         // language picked in Settings (config.GameLanguage). "en" (default) loads nothing → no-op.
+        _thai = PricePanelScanner.IsThai(config.GameLanguage);
         _translator = translator ?? NameTranslator.ForLanguage(config.GameLanguage);
     }
 
@@ -98,7 +100,7 @@ internal sealed class ScanEngine : IDisposable
 
         Log($"START prices={_prices.ItemCount} icons={_icons.IsAvailable} region={_config.RegionRect}");
 
-        var scanner = new OcrScanner(Log, App.DebugMode, _config.GameLanguage);
+        using var scanner = PricePanelScanner.Create(_thai ? "th" : _config.GameLanguage, Log, App.DebugMode, _translator);
         var detector = new ListDetector();
         var sw = Stopwatch.StartNew();
         var slots = new List<RowSlot>();             // per-row accumulator: priced rows lock, misses keep retrying (stable path)
@@ -424,7 +426,7 @@ internal sealed class ScanEngine : IDisposable
                                 Log($"OCR {ocrRows.Count} rows offset={ocrOffset} → " +
                                     string.Join(" | ", reads.Select(r => $"raw='{r.OcrText.Trim()}' y={r.CenterY} " +
                                         (r.HasPrice ? $"HIT→'{r.Name}'" : "MISS"))));
-                                tracking.Accept(reads, ocrSource, ocrOffset, ocrEpoch);
+                                tracking.Accept(reads, ocrSource, ocrOffset, ocrEpoch, invalidateMisses: _thai);
                                 bool hasPriced = reads.Any(r => r.HasPrice);
                                 if (hasPriced) { confirmedOpen = true; suppressHintUntilConfirm = false; noPriceStreak = 0; }
                                 else noPriceStreak++;
@@ -472,7 +474,7 @@ internal sealed class ScanEngine : IDisposable
                                 // Hide stale prices quickly (after 2 passes ≈ 160ms) so they don't
                                 // linger on loading screens, but keep slots alive until StaleLimit
                                 // for fast recovery when the panel reappears.
-                                if (staleCount >= 2)
+                                if (_thai || staleCount >= 2)
                                     lastRows = [];
                                 if (staleCount >= StaleLimit)
                                 {
@@ -513,7 +515,8 @@ internal sealed class ScanEngine : IDisposable
                                     noPriceStreak++;
                                 }
 
-                                lastRows = MergeReads(slots, reads, now, Log);
+                                // A partial suffix must not inherit a price locked on a previous frame.
+                                lastRows = _thai ? reads : MergeReads(slots, reads, now, Log);
                             }
 
                             // Lost-panel reset (brightness-independent): a panel we'd CONFIRMED that
@@ -605,6 +608,8 @@ internal sealed class ScanEngine : IDisposable
     {
         var snap = _prices.Current;
         var snapshot = snap.Prices;
+        if (_thai)
+            return ocrRows.Select(row => ThaiPanel.Price(row, _translator, snapshot)).ToList();
         var rows = new List<PriceRow>(ocrRows.Count);
         var newPositions = new Dictionary<string, int>(ocrRows.Count);
 

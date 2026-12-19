@@ -33,6 +33,26 @@ internal sealed class NameTranslator
     // the locale has no CJK entries (every Latin locale) so Translate skips the scan entirely.
     private readonly List<string>? _cjkKeys;
 
+    // Only unique matches after compacting word gaps and known OCR variants.
+    // This is deliberately independent of the fuzzy and prefix fallbacks.
+    private readonly Dictionary<string, string> _compact;
+    internal string? StrictPanelKey(string normalized) =>
+        _compact.GetValueOrDefault(CompactThai(normalized));
+
+    // Thai OCR often splits sara am or drops its upper dot after a tone mark.
+    // Keep the tone and merge only if the entire resulting name is unique.
+    private static string CompactThai(string key)
+    {
+        var s = key.Replace(" ", "").Replace("ํา", "ำ");
+        s = Regex.Replace(s, "([่้๊๋])ำ", "$1า");
+        // Repeated Tesseract confusions from synthetic panel scans. No partial suffix
+        // completion: all syllables must be present and the complete key must be unique.
+        s = Regex.Replace(s, "^(ลอ|ล)ักขระ", "อักขระ");
+        s = Regex.Replace(s, "ชั่น(สูง|ต่า|ตำ)$", "ชั้น$1");
+        s = Regex.Replace(s, "ชั้นตำ$", "ชั้นต่า");
+        return Regex.Replace(s, "ไร้ที่ดิ$", "ไร้ที่ติ");
+    }
+
     public int EntryCount => _exact.Count;
     public bool HasEntries => _exact.Count > 0;
 
@@ -107,6 +127,7 @@ internal sealed class NameTranslator
     private NameTranslator(Dictionary<string, string> exact)
     {
         _exact = exact;
+        _compact = BuildCollapsed(exact, CompactThai);
 
         // Diacritic-folded index. A folded key that two DIFFERENT English items collapse onto is
         // ambiguous — drop it rather than risk a confident wrong match (the exact map still covers
@@ -156,7 +177,7 @@ internal sealed class NameTranslator
     // Cyrillic-е OCR variant of "level"), plus the reversed Russian form ("19 уровня"). Only 1–2 digit
     // levels, matched exactly — a gem's level must never be fuzzed onto an adjacent one.
     private static readonly Regex GemLevelSuffix =
-        new(@"^(?:уровень|уровня|ур|l[еe]v[еe]l|lvl)\s+([0-9]{1,2})$", RegexOptions.Compiled);
+        new(@"^(?:уровень|уровня|ур|l[еe]v[еe]l|lvl|ระดับ|เลเวล)\s+([0-9]{1,2})$", RegexOptions.Compiled);
     private static readonly Regex GemLevelSuffixReversed = new(@"^([0-9]{1,2})\s+уровня$", RegexOptions.Compiled);
 
     // A localized uncut-gem row reads as "<localized base name> <level>", but the locale file maps only
@@ -217,6 +238,7 @@ internal sealed class NameTranslator
     public static NameTranslator FromPairs(IEnumerable<(string English, string Localized)> pairs)
     {
         var exact = new Dictionary<string, string>();
+        var blocked = new HashSet<string>();
         foreach (var (english, localized) in pairs)
         {
             var enKey = NameNormalizer.Normalize(english);
@@ -224,9 +246,14 @@ internal sealed class NameTranslator
             if (enKey.Length == 0 || locKey.Length == 0) continue;
             // Last writer wins on a localized-key collision (e.g. a user file overriding a bundled
             // one). Distinct items practically never share a localized name.
+            if (exact.TryGetValue(locKey, out var earlier) && earlier != enKey)
+                blocked.Add(CompactThai(locKey));
             exact[locKey] = enKey;
         }
-        return exact.Count == 0 ? Empty : new NameTranslator(exact);
+        if (exact.Count == 0) return Empty;
+        var translator = new NameTranslator(exact);
+        foreach (var key in blocked) translator._compact.Remove(key);
+        return translator;
     }
 
     // Load every <code>.json locale file found under the given directories and merge them into one

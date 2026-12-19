@@ -1,0 +1,113 @@
+using System.Drawing;
+using PoeAncientsPriceHelper;
+
+namespace PoeAncientsPriceHelper.Tests;
+
+public class ThaiPriceTests
+{
+    private readonly NameTranslator _names = NameTranslator.ForLanguage("th");
+    private readonly Dictionary<string, PriceEntry> _prices = new()
+    {
+        ["chaos orb"] = new(1, 10),
+        ["greater chaos orb"] = new(2, 20),
+        ["perfect chaos orb"] = new(3, 30),
+        ["iron rune"] = new(4, 40),
+        ["uncut skill gem level 19"] = new(5, 50),
+        ["thaumaturgic flux level 11"] = new(6, 60)
+    };
+
+    [Theory]
+    [InlineData("3× Chaos Orb ชั้น สูง", 6)]
+    [InlineData("Chaos Orb ไร้ที่ติ x14", 42)]
+    [InlineData("1xChaos Orb", 1)]
+    [InlineData("3% Chaos Orb ชั้นสูง", 6)]
+    [InlineData("4% อักขระเหล็ก", 16)]
+    [InlineData("อัก ขระ เหล็ก", 4)]
+    [InlineData("หินสกิลหยาบ (เลเวล 19)", 5)]
+    [InlineData("มนต์มณีไหลเวียน (เลเวล 11)", 6)]
+    [InlineData("หินสกิลหยาบ ระดับ 19", 5)]
+    public void PricesExactRows(string input, int total)
+    {
+        var row = ThaiPanel.Parse(input, 44);
+        var price = ThaiPanel.Price(row, _names, _prices);
+        Assert.True(price.HasPrice);
+        Assert.Equal(44, price.CenterY);
+        Assert.Equal(total, price.DivineValue * price.Multiplier);
+    }
+
+    [Theory]
+    [InlineData("Chaos Orb ไร้ที่")]
+    [InlineData("Chaos Or")]
+    [InlineData("Chaos Orb ชั้นสู")]
+    [InlineData("3x Chaos Orb x4")]
+    [InlineData("0x Chaos Orb")]
+    [InlineData("2%Chaos Orb")]
+    [InlineData("Chaos Orb 2%")]
+    [InlineData("อักขระเหลก")]
+    [InlineData("หินสกิลหยาบ")]
+    [InlineData("หินสกิลหยาบ (เลเวล 18)")]
+    [InlineData("หินสกิลหยาบ เลเวล 1 9")]
+    [InlineData("หินสกิลหยาบ ระดับ l9")]
+    [InlineData("หินสกิลหยาบ เลเวล 19.5")]
+    [InlineData("หินสกิลหยาบ (19)")]
+    [InlineData("หินสกิลหยาบ เลเวล 19?")]
+    public void NeverGuess(string input)
+    {
+        Assert.False(ThaiPanel.Price(ThaiPanel.Parse(input, 12), _names, _prices).HasPrice);
+    }
+
+    [Fact]
+    public void DetectsDroppedSuffixAndClippedEdge()
+    {
+        using var image = new Bitmap(180, 40);
+        using var g = Graphics.FromImage(image);
+        g.Clear(Color.White);
+        var text = new Rectangle(5, 5, 80, 24);
+        Assert.False(ThaiPanel.TailUncertain(image, text));
+        g.FillRectangle(Brushes.Black, 106, 10, 7, 14);
+        Assert.True(ThaiPanel.TailUncertain(image, text));
+        Assert.True(ThaiPanel.TailUncertain(image, new Rectangle(5, 5, 174, 24)));
+    }
+
+    [Theory]
+    [InlineData("อักขระช่าชองชั้นต่า", "lesser adept rune")]
+    [InlineData("อักขระน้ําค้างแข็ง", "glacial rune")]
+    [InlineData("อักขระน้าค้างแข็ง", "glacial rune")]
+    [InlineData("อักขระเหล็กชั้นตํา", "lesser iron rune")]
+    [InlineData("ลักขระเหล็ก", "iron rune")]
+    [InlineData("ลอักขระเหล็ก", "iron rune")]
+    [InlineData("Chaos Orb ไร้ที่ดิ", "perfect chaos orb")]
+    public void ObservedVariantsAreCollisionChecked(string text, string expected)
+    {
+        Assert.Equal(expected, _names.StrictPanelKey(ThaiPanel.Parse(text, 1).NormalizedName));
+        var conflict = NameTranslator.FromPairs([("A","น้ำ"), ("B","น้า")]);
+        Assert.Null(conflict.StrictPanelKey("น้ํา"));
+    }
+
+    [Theory]
+    [InlineData("3x Chaos Orb", "2x Chaos Orb")]
+    [InlineData("1x Chaos Orb", "Chaos Orb")]
+    [InlineData("Chaos Orb ชั้นสูง", "Chaos Orb ไร้ที่ติ")]
+    [InlineData("หินสกิลหยาบ เลเวล 19", "หินสกิลหยาบ เลเวล 18")]
+    [InlineData("Chaos Orb ชั้นสู", "Chaos Orb ชั้นสูง")]
+    [InlineData("Chaos Orb ชั้น", "Chaos Orb")]
+    public void RetryCannotChangeProperties(string first, string second)
+    {
+        Assert.False(ThaiPanel.ConsistentRetry(ThaiPanel.Parse(first, 1), ThaiPanel.Parse(second, 1)));
+    }
+
+    [Fact]
+    public void ExactDuplicatesBlockTheWholeThaiAlias()
+    {
+        var names = NameTranslator.FromPairs([("Iron Rune", "อักขระ"), ("Chaos Orb", "อักขระ")]);
+        Assert.Null(names.StrictPanelKey("อักขระ"));
+        Assert.Equal("chaos orb", names.Translate("อักขระ")); // legacy lookup keeps override order
+    }
+
+    [Fact]
+    public void AmbiguousSpacesDoNotSelectAnItem()
+    {
+        var names = NameTranslator.FromPairs([("Iron Rune", "อัก ขระ"), ("Chaos Orb", "อักขระ")]);
+        Assert.False(ThaiPanel.Price(ThaiPanel.Parse("อักขระ", 12), names, _prices).HasPrice);
+    }
+}

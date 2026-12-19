@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คู่มือภาษาไทย | Poe Ancients Price Helper</title>
+<style>
+:root{color-scheme:dark;background:#13191f;color:#e6e9ec;font:17px/1.8 "Leelawadee UI",Tahoma,sans-serif}
+body{max-width:750px;margin:auto;padding:32px 5% 60px}
+h1,h2{line-height:1.4;margin:1.3em 0 .3em}h1{font-size:1.85rem}h2{font-size:1.25rem;color:#9ae2d4}
+strong,kbd{color:#fed58b}kbd,code{border:1px solid #4a535b;border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
+li{margin:.45em 0}figure{margin:1em 0}img{width:100%;border-radius:6px}figcaption,footer{color:#b0bcc8;font-size:.9rem}
+a{color:#96caff}aside{background:#232c35;padding:14px 18px;border-left:3px solid #ffc875}small{letter-spacing:.12em;color:#9ae2d4}
+</style>
+<main>
+<small>POE ANCIENTS PRICE HELPER · TH β</small>
+<h1>ดูราคาข้างแผงแลกของ</h1>
+<aside>รุ่นทดลองสำหรับแผง Verisium Remnant ใน PoE 2 ทดสอบกับภาพจำลองแล้ว ยังไม่ได้ยืนยันกับภาพเกมไทยจริง ตรวจชื่อ ชั้น จำนวน และเลเวลก่อนแลกของทุกครั้ง</aside>
+<h2>ตั้งค่าครั้งแรก</h2>
+<ol>
+<li>ปิดโปรแกรมรุ่นเดิมจากถาดระบบ แตก ZIP ทั้งชุด แล้วเปิด <code>PoeAncientsPriceHelper.exe</code> เลือกลีกให้ตรงกับตัวละคร</li>
+<li>เปิด <strong>Settings → Interface language → ไทย</strong> เพื่อเปลี่ยนภาษาเมนู</li>
+<li>ถ้าเกมใช้ภาษาไทย เลือก <strong>ภาษาเกม → ไทย (Thai · ทดลอง)</strong> แล้วปิดหน้าตั้งค่า ถ้าเกมใช้ภาษาอังกฤษ ให้คงภาษาเกมเป็น English</li>
+<li>เปิดแผงในเกม กด <kbd>F4</kbd> ลากกรอบให้ครอบคลุมทั้งแผง รวมไอคอนซ้าย จำนวน และคำท้ายทุกแถว กด <kbd>Enter</kbd> ยืนยัน หรือ <kbd>Esc</kbd> ยกเลิก</li>
+<li>กด <kbd>F5</kbd> เพื่อเริ่มหรือหยุดสแกน หากเปลี่ยนความละเอียดหรือขนาดหน้าจอ ให้เลือกพื้นที่ใหม่</li>
+</ol>
+<figure><img src="calibrate.png" alt="ตัวอย่างการลากกรอบล้อมแผงรายการในเกม"><figcaption>ตัวอย่างจากคู่มือต้นฉบับภาษาอังกฤษ ใช้ดูขอบเขตของกรอบ</figcaption></figure>
+<h2>อ่านราคาอย่างไร</h2>
+<p>เลขหน้าเป็นราคารวมทั้งกอง เลขในวงเล็บเป็นราคาต่อชิ้น เช่น จำนวน 3 ชิ้น ราคาชิ้นละ 2 จะแสดง <strong>6 (2 ต่อชิ้น)</strong> ดูสกุลเงินที่ไอคอนข้างราคา</p>
+<p><strong>?</strong> หมายถึงยังยืนยันชื่อหรือราคาไม่ได้ ส่วน <strong>ไม่มีข้อมูล</strong> หมายถึงรู้จักรายการแต่ไม่มีข้อมูลตลาด บางแถวอาจว่างเมื่ออ่านข้อความไม่ออก ให้หยุดเลื่อนและตรวจว่าไม่มีข้อความอื่นบังแผง</p>
+<h2>เมื่อสแกนไม่ได้</h2>
+<p>ตรวจว่าแตกโฟลเดอร์ <code>tessdata</code>, <code>locales</code> และ <code>x64</code> ไว้ข้างโปรแกรมครบ ตรวจการเชื่อมต่อสำหรับโหลดราคาจาก poe.ninja ตัวอ่านภาพภาษาไทยทำงานในเครื่อง</p>
+<p>การอ่าน Atlas, Island Rumour และการแจ้งเตือน Ritual ยังไม่ผ่านการทดสอบภาษาไทย อ่านรายละเอียดเดิมใน <a href="README.html">คู่มืออังกฤษ</a> รุ่นนี้แยกการตั้งค่าจากรุ่นเดิมและไม่อัปเดตอัตโนมัติ</p>
+<footer>โมเดลภาษา <a href="https://github.com/tesseract-ocr/tessdata_fast">tessdata_fast</a> · ข้อมูลชื่อ <a href="https://poe2db.tw/th/">PoE2DB</a> · ราคา <a href="https://poe.ninja/poe2">poe.ninja</a></footer>
+</main>
+</html>

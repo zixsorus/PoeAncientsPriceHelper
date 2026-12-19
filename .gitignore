@@ -34,3 +34,6 @@ headhunter.png
 # Claude Code dev tooling, notes, and local settings — kept out of the public repo
 .claude/
 CLAUDE.md
+
+# Verified local OCR models from tools/Get-ThaiModels.ps1
+/src/PoeAncientsPriceHelper/tessdata/
