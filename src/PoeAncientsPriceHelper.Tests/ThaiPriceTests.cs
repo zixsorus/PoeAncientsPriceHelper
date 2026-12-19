@@ -56,6 +56,26 @@ public class ThaiPriceTests
         Assert.False(ThaiPanel.Price(ThaiPanel.Parse(input, 12), _names, _prices).HasPrice);
     }
 
+    [Theory]
+    [InlineData("Ix อักขระวิสัยทัศน์", "vision rune")]
+    [InlineData("Ix อักขระวิสัยทัศน์ชั้นสูง", "greater vision rune")]
+    public void DistinguishesMissingMarketFromUnreadableText(string label, string key)
+    {
+        var row = ThaiPanel.Parse(label, 44);
+        var missing = ThaiPanel.Price(row, _names, _prices);
+        Assert.Equal(key, missing.Name);
+        Assert.Equal(MemeKind.NoInfo, missing.Meme);
+        Assert.False(missing.HasPrice);
+        Assert.False(missing.ShowUnknown);
+        Assert.True(missing.MultiplierExplicit);
+        Assert.Equal(1, missing.Multiplier);
+        var invalid = ThaiPanel.Price(ThaiPanel.Parse(label + "?", 44), _names, _prices);
+        Assert.True(invalid.ShowUnknown);
+        Assert.NotEqual(MemeKind.NoInfo, invalid.Meme);
+        _prices[key] = new(12, 40);
+        Assert.Equal(12, ThaiPanel.Price(row, _names, _prices).DivineValue);
+    }
+
     [Fact]
     public void DetectsDroppedSuffixAndClippedEdge()
     {

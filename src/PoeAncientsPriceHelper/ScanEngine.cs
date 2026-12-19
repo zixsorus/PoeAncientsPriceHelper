@@ -238,7 +238,7 @@ internal sealed class ScanEngine : IDisposable
                 if (paused) { paused = false; Log("resumed (game foreground)"); }
 
                 using var bmp = _capture.CaptureRegion(_config.RegionRect);
-                var sampledPixel = detector.SampleAverage(bmp);
+                var sampledPixel = detector.SampleAverage(bmp, thai: _thai);
                 int brightness = (sampledPixel.R + sampledPixel.G + sampledPixel.B) / 3;
                 bool brightFrame = brightness > OpenBrightness;   // strong enough to count toward opening
                 bool darkFrame = brightness < CloseBrightness;    // dim enough to count toward closing
@@ -255,7 +255,7 @@ internal sealed class ScanEngine : IDisposable
                     if (!wasDismissed)
                     {
                         dismissedNames = new HashSet<string>(
-                            lastRows.Where(r => r.HasPrice).Select(r => r.Name), StringComparer.Ordinal);
+                            lastRows.Where(r => r.IsRecognized).Select(r => r.Name), StringComparer.Ordinal);
                         dismissNoPrice = 0;
                         dismissDiffStreak = 0;
                         dismissStartedAt = DateTime.UtcNow;
@@ -315,7 +315,7 @@ internal sealed class ScanEngine : IDisposable
                             var ocrRows = scanner.Scan(bmp);
                             var pricedNames = ocrRows.Count == 0
                                 ? new List<string>()
-                                : BuildPriceRows(ocrRows).Where(r => r.HasPrice).Select(r => r.Name).ToList();
+                                : BuildPriceRows(ocrRows).Where(r => r.IsRecognized).Select(r => r.Name).ToList();
 
                             if (pricedNames.Count == 0)
                             {
@@ -425,10 +425,10 @@ internal sealed class ScanEngine : IDisposable
                                 var reads = BuildPriceRows(ocrRows);
                                 Log($"OCR {ocrRows.Count} rows offset={ocrOffset} → " +
                                     string.Join(" | ", reads.Select(r => $"raw='{r.OcrText.Trim()}' y={r.CenterY} " +
-                                        (r.HasPrice ? $"HIT→'{r.Name}'" : "MISS"))));
+                                        (r.IsRecognized ? $"HIT→'{r.Name}'" : "MISS"))));
                                 tracking.Accept(reads, ocrSource, ocrOffset, ocrEpoch, invalidateMisses: _thai);
-                                bool hasPriced = reads.Any(r => r.HasPrice);
-                                if (hasPriced) { confirmedOpen = true; suppressHintUntilConfirm = false; noPriceStreak = 0; }
+                                bool hasRecognized = reads.Any(r => r.IsRecognized);
+                                if (hasRecognized) { confirmedOpen = true; suppressHintUntilConfirm = false; noPriceStreak = 0; }
                                 else noPriceStreak++;
                                 staleCount = ocrRows.Count == 0 ? staleCount + 1 : 0;
                                 // An unpriced part of this same scrollable list is still the same session:
@@ -494,20 +494,20 @@ internal sealed class ScanEngine : IDisposable
                                 Log($"OCR {ocrRows.Count} rows → " +
                                     string.Join(" | ", reads.Select(r =>
                                         $"raw='{r.OcrText.Trim()}' y={r.CenterY} " +
-                                        $"{(r.HasPrice ? $"HIT→'{r.Name}'" : "MISS")}")));
+                                        $"{(r.IsRecognized ? $"HIT→'{r.Name}'" : "MISS")}")));
 
-                                // "Any priced row this pass" both confirms a real exchange panel
+                                // "Any recognized row this pass" both confirms a real exchange panel
                                 // (combat effects / stray windows never resolve to a price) and feeds
                                 // the lost-panel reset below.
-                                bool hasPriced = reads.Any(r => r.HasPrice);
-                                if (hasPriced)
+                                bool hasRecognized = reads.Any(r => r.IsRecognized);
+                                if (hasRecognized)
                                 {
                                     noPriceStreak = 0;
                                     if (!confirmedOpen)
                                     {
                                         confirmedOpen = true;
                                         suppressHintUntilConfirm = false;
-                                        Log("panel CONFIRMED (priced row found)");
+                                        Log("panel CONFIRMED (recognized row found)");
                                     }
                                 }
                                 else

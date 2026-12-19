@@ -16,16 +16,20 @@ internal sealed class ListDetector
 
     // Averages a grid of pixels across the right portion of the region at several heights.
     // ScanEngine applies its own hysteresis thresholds to the sampled brightness.
-    public Color SampleAverage(Bitmap regionBitmap)
+    public Color SampleAverage(Bitmap regionBitmap, bool thai = false)
     {
-        int x0 = (int)(regionBitmap.Width * LeftFraction);
-        int x1 = (int)(regionBitmap.Width * RightFraction);
+        // A Thai calibration may span the text and the dark gutter next to the
+        // scrollbar. Sample the middle of the parchment rather than that gutter.
+        int x0 = (int)(regionBitmap.Width * (thai ? 0.18 : LeftFraction));
+        int x1 = (int)(regionBitmap.Width * (thai ? 0.72 : RightFraction));
         int span = Math.Max(1, x1 - x0);
 
-        // Pre-compute sample coordinates
-        var samplePoints = new List<(int x, int y)>();
-        foreach (var yf in RowFractions)
+        // Sample more heights on Thai lists to avoid syncing with dark row dividers.
+        int rows = thai ? 17 : RowFractions.Length;
+        var samplePoints = new List<(int x, int y)>(rows * Cols);
+        for (int row = 0; row < rows; row++)
         {
+            double yf = thai ? (row + 0.5) / rows : RowFractions[row];
             int cy = Math.Clamp((int)(regionBitmap.Height * yf), 0, regionBitmap.Height - 1);
             for (int i = 0; i < Cols; i++)
             {

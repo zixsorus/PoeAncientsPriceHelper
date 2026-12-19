@@ -17,7 +17,10 @@ namespace PoeAncientsPriceHelper;
 //   Headhunter — OCR'd "unique belt"        → Headhunter icon + "Headhunter!".
 internal enum MemeKind { None, Mirror, Headhunter, NoInfo }
 
-internal sealed record PriceRow(int CenterY, string OcrText, decimal DivineValue, decimal ExaltedValue, bool HasPrice, int Multiplier = 1, string Name = "", bool ExactMatch = false, MemeKind Meme = MemeKind.None, bool MultiplierExplicit = false, bool ShowUnknown = false);
+internal sealed record PriceRow(int CenterY, string OcrText, decimal DivineValue, decimal ExaltedValue, bool HasPrice, int Multiplier = 1, string Name = "", bool ExactMatch = false, MemeKind Meme = MemeKind.None, bool MultiplierExplicit = false, bool ShowUnknown = false)
+{
+    public bool IsRecognized => HasPrice || Meme == MemeKind.NoInfo;
+}
 
 internal sealed class PriceOverlayForm : Form
 {
@@ -251,7 +254,7 @@ internal sealed class PriceOverlayForm : Form
             if (_debug)
             {
                 var rowBox = new Rectangle(ocrLeft, screenY - RowHalfHeight, ocrRight - ocrLeft, RowHalfHeight * 2);
-                if (row.HasPrice)
+                if (row.IsRecognized)
                 {
                     using var greenPen = new Pen(Color.LimeGreen, 1);
                     g.DrawRectangle(greenPen, rowBox);
@@ -268,7 +271,7 @@ internal sealed class PriceOverlayForm : Form
             if (!row.HasPrice && !_debug && row.ShowUnknown)
                 g.DrawString("?", _priceFont, Brushes.LightGray, priceX, screenY - _priceFont.Height / 2);
             // Always-on layer: the price (icon + number) for any priced row, boxes or not.
-            if (row.HasPrice)
+            if (row.IsRecognized)
             {
                 bool isTop = pricedCount > 1 && ReferenceEquals(row, topRow);
                 DrawPrice(g, row, priceX, screenY, isTop);

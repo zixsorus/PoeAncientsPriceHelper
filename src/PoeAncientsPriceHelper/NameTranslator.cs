@@ -47,6 +47,8 @@ internal sealed class NameTranslator
         s = Regex.Replace(s, "([่้๊๋])ำ", "$1า");
         // Repeated Tesseract confusions from synthetic panel scans. No partial suffix
         // completion: all syllables must be present and the complete key must be unique.
+        // The exchange panel uses a different label from the reference catalogue.
+        if (s == "อักขระวิสัยทัศน์") return "อักขระนิมิต";
         s = Regex.Replace(s, "^(ลอ|ล)ักขระ", "อักขระ");
         s = Regex.Replace(s, "ชั่น(สูง|ต่า|ตำ)$", "ชั้น$1");
         s = Regex.Replace(s, "ชั้นตำ$", "ชั้นต่า");

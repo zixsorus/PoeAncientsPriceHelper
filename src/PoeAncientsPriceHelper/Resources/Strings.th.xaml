@@ -91,4 +91,5 @@
     <sys:String x:Key="OverlayTitle">PoeAncientsPriceHelper - เลือกพื้นที่สแกน</sys:String>
     <sys:String x:Key="AudioFilter">ไฟล์เสียง (*.wav;*.mp3;*.wma)|*.wav;*.mp3;*.wma|ทุกไฟล์ (*.*)|*.*</sys:String>
     <sys:String x:Key="ThaiOcrMissing">ยังไม่มีตัวอ่านภาษาไทยที่พร้อมใช้งาน กรุณาแตก ZIP ทั้งชุด รวมโฟลเดอร์ tessdata กับ x64 และตรวจสอบ Microsoft Visual C++ x64</sys:String>
+    <sys:String x:Key="UpdateReady">อัปเดตเป็น v{0} พร้อมแล้ว คลิกเพื่อติดตั้งและเปิดใหม่</sys:String>
 </ResourceDictionary>

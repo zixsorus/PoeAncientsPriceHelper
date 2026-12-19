@@ -46,12 +46,21 @@ internal sealed class ThaiPricePanelScanner : IPricePanelScanner
 
     public IReadOnlyList<OcrRow> Scan(Bitmap regionBitmap)
     {
+        using var paper = ThaiPaperPanel.Prepare(regionBitmap, _log);
+        if (paper != null) return Recognize(paper);
+
         int left = Math.Max(1, (int)(regionBitmap.Width * OcrScanner.IconColumnFraction));
         int width = regionBitmap.Width - left - (int)(regionBitmap.Width * OcrScanner.RightTrimFraction);
         if (width < 8 || regionBitmap.Height < 8) return [];
         using var crop = OcrScanner.CropBitmap(regionBitmap, left, 0, width, regionBitmap.Height);
         using var inverted = OcrScanner.Preprocess(crop);
-        int scale = Math.Clamp(2400 / Math.Max(width, regionBitmap.Height), 1, 2);
+        return Recognize(inverted);
+    }
+
+    private List<OcrRow> Recognize(Bitmap inverted)
+    {
+        int width = inverted.Width;
+        int scale = Math.Clamp(2400 / Math.Max(width, inverted.Height), 1, 2);
         using var image = OcrScanner.Upscale(inverted, scale);
         var rows = Read(image, scale, PageSegMode.SingleBlock);
         if (scale == 1) return rows;

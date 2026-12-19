@@ -1,10 +1,10 @@
 using System.Net;
 using System.Net.Http;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Media;
 using SharpHook.Data;
 using Velopack;
-using Velopack.Sources;
 
 namespace PoeAncientsPriceHelper;
 
@@ -64,8 +64,8 @@ public partial class MainWindow : Window
         _config = ConfigStore.Load();
         App.SetUiLanguage(_config.UiLanguage);
         InitializeComponent();
-        var v = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
-        if (v is not null) VersionLabel.Text = $"TH β · v{v.Major}.{v.Minor}.{v.Build}";
+        var build = typeof(MainWindow).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>();
+        VersionLabel.Text = ThaiUpdates.VersionLabel(build?.InformationalVersion);
         Loaded += OnLoaded;
         StateChanged += OnStateChanged;
     }
@@ -81,6 +81,10 @@ public partial class MainWindow : Window
             DiagnosticsLink.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "OpenLogs");
             DiagnosticsLink.SetResourceReference(ToolTipProperty, "LogsTip");
         }
+        // Price service outages should not prevent app updates.
+        _updateTimer.Tick += (_, _) => _ = CheckForUpdatesAsync();
+        _updateTimer.Start();
+        _ = CheckForUpdatesAsync();
         await StartupAsync();
         InitRumourHelper();
         InitRitualHelper();
@@ -94,50 +98,34 @@ public partial class MainWindow : Window
             ToggleStartStop();                     // start the engine; flips the button to Stop
             if (_engine is not null) WindowState = WindowState.Minimized;   // OnStateChanged hides to tray + shows the balloon once
         }
-        // Fire-and-forget, once per launch (not inside StartupAsync, which re-runs on league change).
-        // A slow/hung GitHub response must never delay the price fetch or the Start button.
-        _ = CheckForUpdatesAsync();
     }
 
-    // Check GitHub Releases for a newer build via Velopack on startup AND on every 30-min price
-    // refresh (see OnPricesUpdated), so a release published while the app is left running gets picked
-    // up without a restart. If one is found, eagerly download/stage it in the background so both
-    // "Update now" (the link below) and the silent apply-on-exit (#14) are instant. Only works from an
-    // installed build — in a dev/unpacked run UpdateManager.IsInstalled is false and this no-ops. Any
-    // failure (offline, rate-limited, not installed) is swallowed: the link just stays hidden, exactly
-    // as the old check did. Stable only (prerelease: false). The manager + staged UpdateInfo are
-    // retained for the on-exit apply (#14).
+    private readonly System.Windows.Threading.DispatcherTimer _updateTimer = new()
+    {
+        Interval = TimeSpan.FromMinutes(30)
+    };
     private UpdateManager? _updateManager;
     private UpdateInfo? _stagedUpdate;
-    // 0/1 reentrancy flag (via Interlocked): the startup check can overlap the first timer tick, and a
-    // slow GitHub response can outlast the 30-min interval — either way only one check runs at a time.
+    // Never overlap a slow download with the next timer tick.
     private int _updateCheckInFlight;
 
     private async Task CheckForUpdatesAsync()
     {
-        // This portable beta must never pull a release from upstream.
-        var localFeed = Environment.GetEnvironmentVariable("POEPRICE_TH_UPDATE_FEED");
-        if (string.IsNullOrWhiteSpace(localFeed)) return;
-        // A build is already staged and waiting to apply (on "Update now" or on exit) — re-checking
-        // every 30 min would just re-download the same release. Stop once we've found one.
         if (_stagedUpdate is not null) return;
-        // Drop this check if one is already running (startup overlapping the first tick, or a slow
-        // check spanning a tick). Exchange returns the prior value: 1 means a check is already in flight.
         if (Interlocked.Exchange(ref _updateCheckInFlight, 1) == 1) return;
         try
         {
-            // Disable deltas (MaximumDeltasBeforeFallback < 0 → download the full package). Reconstructing
-            // a full release from a delta during the otherwise-silent background DownloadUpdatesAsync
-            // spawns Velopack's Update.exe, which flashes a visible window — seen on the first delta
-            // update (3.0.0 → 3.1.0). The full package is a larger download but keeps the background
-            // stage truly silent; the user only ever sees the "Update now" link.
-            var mgr = new UpdateManager(new SimpleFileSource(new DirectoryInfo(localFeed)),
-                new UpdateOptions { MaximumDeltasBeforeFallback = -1 });
-            AppPaths.LogUpdate($"check start; IsInstalled={mgr.IsInstalled}");
-            if (!mgr.IsInstalled) return;   // dev / unpacked run — nothing to update
-
+            var mgr = ThaiUpdates.Create(ThaiUpdates.Source());
+            if (!mgr.IsInstalled || mgr.AppId != ThaiUpdates.PackageId || mgr.CurrentVersion is not { } current)
+                return; // plain dotnet publish and unpackaged development builds
+            AppPaths.LogUpdate($"checking Thai releases from {current}");
             var info = await mgr.CheckForUpdatesAsync();
             if (info is null) { AppPaths.LogUpdate("no update available"); return; }
+            if (!ThaiUpdates.Accepts(info.TargetFullRelease, current))
+            {
+                AppPaths.LogUpdate("ignored unexpected package or version");
+                return;
+            }
 
             AppPaths.LogUpdate($"found v{info.TargetFullRelease.Version}; downloading…");
             await mgr.DownloadUpdatesAsync(info);   // stage now so applying is instant
@@ -147,22 +135,17 @@ public partial class MainWindow : Window
             App.PendingUpdate = info;
             AppPaths.LogUpdate($"staged v{info.TargetFullRelease.Version} — ready to apply");
 
-            var version = info.TargetFullRelease.Version;
-            _ = Dispatcher.BeginInvoke(() =>
-            {
-                UpdateLink.Text = $"⬆ Update now: v{version} — click to install & restart";
-                UpdateLink.Visibility = Visibility.Visible;
-                // Test seam (parallels POEPRICE_TH_UPDATE_FEED): drive the real "Update now" relaunch path
-                // without a synthetic mouse click. Never set in production.
-                if (Environment.GetEnvironmentVariable("POEPRICE_TEST_UPDATE_NOW") == "1")
-                {
-                    AppPaths.LogUpdate("test seam: auto-invoking Update now");
-                    ApplyUpdateNow();
-                }
-            });
+            ShowUpdateLink();
         }
         catch (Exception ex) { AppPaths.LogUpdate($"check failed: {ex.GetType().Name}: {ex.Message}"); }
         finally { Interlocked.Exchange(ref _updateCheckInFlight, 0); }
+    }
+
+    private void ShowUpdateLink()
+    {
+        if (_stagedUpdate is not { } update) return;
+        UpdateLink.Text = UiText.Format("UpdateReady", update.TargetFullRelease.Version);
+        UpdateLink.Visibility = Visibility.Visible;
     }
 
     private void CreditsLink_Click(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -206,7 +189,7 @@ public partial class MainWindow : Window
     }
 
     // Apply the already-staged update and relaunch into the new version. Invoked by the "Update now"
-    // link, and by the POEPRICE_TEST_UPDATE_NOW test seam so the relaunch path is exercised directly.
+    // link. Closing normally uses the existing apply-on-exit path.
     internal void ApplyUpdateNow()
     {
         if (_updateManager is null || _stagedUpdate is null) return;
@@ -251,6 +234,7 @@ public partial class MainWindow : Window
         new SettingsWindow(_config, RefreshRumourDataAsync) { Owner = this }.ShowDialog();
         if (uiLanguage != _config.UiLanguage)
         {
+            ShowUpdateLink();
             UpdateRegionLabel();
             if (_showingStalePrices) ShowStaleStatus();
             else if (_repo is { ItemCount: > 0 })
@@ -367,10 +351,6 @@ public partial class MainWindow : Window
     private void OnPricesUpdated()
     {
         Dispatcher.BeginInvoke(UpdateStatusLabel);
-        // Piggyback the update check on the 30-min price refresh: a build released while the app is
-        // left running (common, since it lives in the tray during a play session) is now picked up
-        // without a restart. No-ops once something is staged, and is reentrancy-guarded. (#27 follow-up)
-        _ = CheckForUpdatesAsync();
     }
 
     // Status-label colors: normal (matches the XAML default), amber when a refresh failed but prices
@@ -665,6 +645,7 @@ public partial class MainWindow : Window
 
     private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e)
     {
+        _updateTimer.Stop();
         _trayIcon?.Dispose();
         _engine?.StopAndWait(TimeSpan.FromSeconds(2));
         _engine?.Dispose();

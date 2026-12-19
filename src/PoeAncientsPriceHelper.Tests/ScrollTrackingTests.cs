@@ -36,6 +36,18 @@ public class ScrollTrackingTests
     }
 
     [Fact]
+    public void ThaiScrollShowsKnownRowsWithoutMarketData()
+    {
+        var frame = Frame(300);
+        var session = new ScrollTrackingSession();
+        session.Observe(frame);
+        var read = ThaiPanel.Price(ThaiPanel.Parse("1x อักขระวิสัยทัศน์", 200),
+            NameTranslator.ForLanguage("th"), new Dictionary<string, PriceEntry>());
+        session.Accept([read], frame, 0, session.Epoch, invalidateMisses: true);
+        Assert.Equal(MemeKind.NoInfo, Assert.Single(session.Visible()).Meme);
+    }
+
+    [Fact]
     public void ThaiMissClearsOnlyTheUncertainPosition()
     {
         var frame = Frame(300);

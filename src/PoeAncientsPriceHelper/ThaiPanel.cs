@@ -12,6 +12,9 @@ internal static class ThaiPanel
     internal static OcrRow Parse(string raw, int centerY)
     {
         var text = raw.Trim().Replace("\u200b", "").Replace("\u0e4d\u0e32", "\u0e33");
+        // On the light game panel Tesseract frequently reads the single stack
+        // marker as "Ix". Only correct an isolated marker at the start of a row.
+        text = Regex.Replace(text, @"^[Ii][xX×](?=\s)", "1x");
         var marker = Count.Match(text);
         var quantity = marker.Success ? int.Parse(marker.Groups["n"].Value) : 1;
         if (marker.Success) text = text.Remove(marker.Index, marker.Length).Trim();
@@ -45,13 +48,18 @@ internal static class ThaiPanel
     {
         var key = Key(row, names);
         if (key is null || !prices.TryGetValue(key, out var price))
-            return new(row.CenterY, row.RawText, 0, 0, false, row.Multiplier, row.NormalizedName,
-                MultiplierExplicit: row.MultiplierExplicit, ShowUnknown: true);
+        {
+            // An unlisted numeric level could be an OCR error. Never infer a price for it.
+            bool known = key != null && !Level.IsMatch(row.NormalizedName);
+            return new(row.CenterY, row.RawText, 0, 0, false, row.Multiplier, key ?? row.NormalizedName,
+                ExactMatch: known, Meme: known ? MemeKind.NoInfo : MemeKind.None,
+                MultiplierExplicit: row.MultiplierExplicit, ShowUnknown: !known);
+        }
         return new(row.CenterY, row.RawText, price.DivineValue, price.ExaltedValue, true, row.Multiplier,
             key, true, price.HasMarketData ? MemeKind.None : MemeKind.NoInfo, row.MultiplierExplicit);
     }
 
-    // Input is inverted (dark glyphs). Check beyond the OCR box for a dropped suffix.
+    // Input has dark glyphs on a light background. Check beyond the OCR box for a dropped suffix.
     internal static bool TailUncertain(Bitmap image, Rectangle box)
     {
         if (box.Right >= image.Width - 3 || box.Height < 1) return true;

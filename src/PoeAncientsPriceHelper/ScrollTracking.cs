@@ -147,7 +147,7 @@ internal sealed class ScrollTrackingSession
             _entries.RemoveAll(e => e.DocumentY >= sourceOffset
                 && e.DocumentY < sourceOffset + source.Height * source.Scale);
         }
-        foreach (var read in reads.Where(r => r.HasPrice))
+        foreach (var read in reads.Where(r => r.IsRecognized))
         {
             var signature = source.Fingerprint(read.CenterY);
             if (signature is null) continue;

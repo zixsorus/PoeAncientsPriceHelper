@@ -91,4 +91,5 @@
     <sys:String x:Key="OverlayTitle">PoeAncientsPriceHelper - Calibration</sys:String>
     <sys:String x:Key="AudioFilter">Audio files (*.wav;*.mp3;*.wma)|*.wav;*.mp3;*.wma|All files (*.*)|*.*</sys:String>
     <sys:String x:Key="ThaiOcrMissing">Thai OCR is unavailable. Extract the full ZIP, including tessdata and x64. Check the Microsoft Visual C++ x64 runtime.</sys:String>
+    <sys:String x:Key="UpdateReady">Update to v{0} ready. Click to install and restart</sys:String>
 </ResourceDictionary>

@@ -3,9 +3,8 @@
 > **รุ่นทดลองภาษาไทยสำหรับ Windows x64** เปิด Settings → Interface language → ไทย
 > จากนั้นเลือกภาษาเกมให้ตรงกับ PoE 2 [ดูคู่มือและผลทดสอบ](docs/thai.md)
 >
-> **Thai fork.** This is a portable development build. The automatic updates and installer in the
-> upstream notes below do not apply. Use the [fork build steps](docs/thai.md) to fetch verified
-> OCR models before building or running tests. Thai OCR has been tested only on synthetic panels.
+> **Thai Beta 2** [ดาวน์โหลด Setup หรือ Portable จาก GitHub Releases](https://github.com/zixsorus/PoeAncientsPriceHelper/releases)
+> ปิดรุ่นเก่าก่อนและใช้ชุดใหม่ครั้งเดียว จากนั้นโปรแกรมจะอัปเดตผ่านช่องรุ่นไทยโดยอัตโนมัติ
 
 A lightweight screen overlay for **Path of Exile 2**. It watches a calibrated region of your screen,
 reads the currency / reward list with OCR, looks up live prices from [poe.ninja](https://poe.ninja/poe2),
@@ -50,30 +49,25 @@ stack is worth.
 
 ## Download & install
 
-Grab **`PoeAncientsPriceHelper-win-Setup.exe`** from the [**Releases**](../../releases) page and run it.
-It installs per-user (no admin required) and launches the app. No .NET runtime needed — it's a
-self-contained Windows x64 build.
+Download **PoeAncientsPriceHelper.Thai-win-th-x64-Setup.exe** from the
+[Thai releases](https://github.com/zixsorus/PoeAncientsPriceHelper/releases) or extract
+the entire **Portable.zip** into a new writable folder and start **Poe Ancients Price Helper TH.exe**
+in its root. Keep the launcher, Update.exe, .portable and current folder together.
+Both builds include .NET and Thai/English OCR models.
 
-That's the **only** time you'll download it by hand: from then on the app keeps itself up to date and
-remembers your calibration and settings (see [How updates work](#how-updates-work)).
-
-> Windows SmartScreen may warn that the app is unsigned — click **More info → Run anyway**.
-
-> **Upgrading from the old zip (v2.x or earlier)?** This is the last manual step. Run the new
-> `Setup.exe` once; because the app now stores settings in a stable location, you'll re-pick your
-> league and re-calibrate **one final time** — after that, updates are automatic and your settings
-> persist across them.
+Close the old app first. Beta 1 and the earlier plain Beta 2 ZIP need this manual migration once.
+The Windows packages are unsigned. Verify the download against the release checksums.
 
 ## How updates work
 
 The app updates itself straight from this repo's GitHub Releases — there's no separate update server.
 
-- On startup it quietly checks for a newer release and, if there is one, downloads it in the background.
-- When ready, an **Update now** link appears in the settings window — click it to install and relaunch
+- On startup and every 30 minutes it checks for a newer Thai beta on the win-th-x64 channel and, if there is one, downloads it in the background.
+- When ready, an update link appears in the main window — click it to install and relaunch
   instantly into the new version.
 - Prefer not to interrupt what you're doing? Just ignore it. The next time you **close** the app, the
   staged update is applied silently, so you're already on the new version the next time you open it.
-- Your `config.json` (calibration, league, hotkeys, theme) lives in `%LocalAppData%\PoeAncientsPriceHelper`
+- Your `config.json` (calibration, league, hotkeys, theme) lives in `%LocalAppData%\PoeAncientsPriceHelper-TH`
   and is **kept across updates** — updating never resets your settings.
 
 Updating is powered by [Velopack](https://velopack.io/) (see [Acknowledgements](#acknowledgements)).
@@ -97,7 +91,7 @@ outbound IPv6 traffic with a firewall rule. Open **Windows PowerShell as Adminis
 ```powershell
 New-NetFirewallRule -DisplayName "Block IPv6 - PoeAncientsPriceHelper" `
   -Direction Outbound `
-  -Program "C:\Users\<YOUR-USERNAME>\AppData\Local\PoeAncientsPriceHelper\current\PoeAncientsPriceHelper.exe" `
+  -Program "C:\Users\<YOUR-USERNAME>\AppData\Local\PoeAncientsPriceHelper.Thai\current\PoeAncientsPriceHelper.exe" `
   -RemoteAddress "::-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff" `
   -Protocol TCP `
   -Action Block
@@ -162,7 +156,7 @@ dotnet build PoeAncientsPriceHelper.sln -c Release
 # run tests
 dotnet test src/PoeAncientsPriceHelper.Tests/
 
-# build a self-contained release
+# build an unpackaged app without auto-update (for Velopack see docs/thai.md)
 dotnet publish src/PoeAncientsPriceHelper/ -c Release -r win-x64 --self-contained true -o publish
 ```
 
