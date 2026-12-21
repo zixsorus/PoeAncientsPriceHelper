@@ -1,213 +1,212 @@
-# Poe Ancients Price Helper
+# Poe Ancients Price Helper ภาษาไทย
 
-> **รุ่นทดลองภาษาไทยสำหรับ Windows x64** เปิด Settings → Interface language → ไทย
-> จากนั้นเลือกภาษาเกมให้ตรงกับ PoE 2 [ดูคู่มือและผลทดสอบ](docs/thai.md)
->
-> **Thai Beta 4** [ดาวน์โหลด Setup หรือ Portable จาก GitHub Releases](https://github.com/zixsorus/PoeAncientsPriceHelper/releases)
-> แก้การสแกนแผงรายการสั้นและชื่อไอเทมที่มีทั้งไทยและอังกฤษ ผู้ใช้ Beta 2 และ Beta 3 ที่มีระบบอัปเดตจะได้รับรุ่นนี้ผ่านโปรแกรม
+ดูราคาไอเทมใน **Path of Exile 2** ได้ขณะเปิดแผงแลกของ Verisium Remnant โปรแกรมอ่านข้อความจากภาพในกรอบที่คุณเลือก (OCR) เทียบกับราคาของลีกจาก [poe.ninja](https://poe.ninja/poe2) แล้วแสดงราคาข้างแต่ละแถว คุณคลิกผ่านป้ายราคาเพื่อเล่นเกมต่อได้เลย
 
-A lightweight screen overlay for **Path of Exile 2**. It watches a calibrated region of your screen,
-reads the currency / reward list with OCR, looks up live prices from [poe.ninja](https://poe.ninja/poe2),
-and draws a click-through price overlay next to each item — so you never have to alt-tab to check what a
-stack is worth.
+**[ดาวน์โหลดรุ่นล่าสุดสำหรับ Windows x64](https://github.com/zixsorus/PoeAncientsPriceHelper/releases/latest)** · [แจ้งปัญหาหรือเสนอฟีเจอร์](https://github.com/zixsorus/PoeAncientsPriceHelper/issues) · [ร่วมพัฒนา](#contribute) · [README ต้นฉบับภาษาอังกฤษ](https://github.com/pedro-quiterio/PoeAncientsPriceHelper/blob/0a458472144b32088cf429da9c42f76e03e5a86c/README.md)
 
-## Features
+รุ่นภาษาไทยดูแลโดย [zixsorus](https://github.com/zixsorus/PoeAncientsPriceHelper) พัฒนาต่อจาก [โครงการของ pedro-quiterio](https://github.com/pedro-quiterio/PoeAncientsPriceHelper) เพิ่มเมนูไทย ตัวอ่านชื่อไอเทมไทยและอังกฤษในแผงเดียวกัน และช่องอัปเดตแยกสำหรับรุ่นไทย
 
-- **Live prices** next to each list row, sourced from poe.ninja (auto-refreshed every 30 minutes).
-- **Stack-aware** — shows the total and the per-item price, e.g. `2 (0.5 each)`.
-- **Optional item names** — turn on **Settings → “Show the matched item name next to each price”** to see
-  which item each price belongs to, so a wrong match is easy to spot. Off by default.
-- **Uncut gems** (skill / spirit / support) priced by exact type **and level** — a row shows `?`
-  rather than a guessed price if the gem type or level can't be read cleanly (neighbouring levels
-  can differ several-fold, so a wrong-level price would be misleading).
-- **GPU-accelerated capture** — uses Windows Graphics Capture (WGC) by default for low CPU usage,
-  with automatic fallback to legacy GDI if WGC is unavailable.
-- **Windows OCR engine** — uses the native `Windows.Media.Ocr` (WinRT) for fast, accurate detection
-  of on-screen text. No external OCR dependencies.
-- **Automatic updates (since v3.0.0)** — installs and updates itself from GitHub Releases. When a new
-  version is out, click **Update now** in the app (or just close it and the update is applied silently
-  the next time you launch). No re-downloading, no re-unzipping, and **your calibration and settings are
-  kept**. See [How updates work](#how-updates-work).
-- **Click-through overlay** that never gets in the way of the game.
-- **One-time calibration** — just drag a box around the in-game list panel.
-- **🔔 Ritual chime (experimental)** — watches a small calibrated region for the ritual tribute
-  counter (`N/M`, e.g. `4/4`) and plays a one-time chime the moment it fills, so you know a ritual is
-  ready without watching the number. Set the region with `F6`, and pick your own `.wav`/`.mp3` in
-  **Settings** if you'd rather use a custom sound. On by default.
-- **Hotkeys:** `F5` start/stop · `F4` recalibrate · `F6` set ritual region · `F3` debug boxes · `Esc` / `Ctrl+Click` hide.
-- **Minimize to tray** — scanning keeps running in the background.
-- **🎨 Theme switcher** — 5 dark themes (Toxic, Midnight, Obsidian, Abyss, Ember). Defaults to
-  **Toxic** — its dark green gradient complements the green Start button while keeping the same
-  low-light feel.
-- **🗺️ Island Rumour helper (experimental)** — optionally watches the Atlas and shows each rumour's
-  map / mods / rating (from a community spreadsheet) next to the *Uncharted Waters / Island Rumours*
-  panel. It finds the Atlas by the **WORLD** label automatically; on windowed / custom-resolution
-  setups where that can't be read, turn off auto-detect in **Settings** and drag a box over the WORLD
-  label yourself.
-- **Pauses when you tab away** — scanning stops while the game isn't the active window and resumes
-  when you return, so it isn't wasting cycles in the background. If it ever misbehaves on an unusual
-  focus setup, you can turn this off in **Settings → “Only scan while Path of Exile is the active
-  window”** to keep pricing running regardless of what's in front.
+> **ก่อนแลกของ** ตรวจชื่อไอเทม จำนวน ชั้น และเลเวลกับในเกมเสมอ ตัวอ่านภาษาไทยยังอยู่ในช่วงทดลอง และราคาในตลาดอาจเปลี่ยนไปแล้ว เปิด **ตั้งค่า → แสดงชื่อไอเทมที่จับคู่ได้ข้างราคา** เพื่อดูว่าโปรแกรมใช้ราคาของไอเทมใด
 
-## Download & install
+## มีอะไรใหม่ใน [v3.17.0-th.1](https://github.com/zixsorus/PoeAncientsPriceHelper/releases/tag/v3.17.0-th.1)
 
-Download **PoeAncientsPriceHelper.Thai-win-th-x64-Setup.exe** from the
-[Thai releases](https://github.com/zixsorus/PoeAncientsPriceHelper/releases) or extract
-the entire **Portable.zip** into a new writable folder and start **Poe Ancients Price Helper TH.exe**
-in its root. Keep the launcher, Update.exe, .portable and current folder together.
-Both builds include .NET and Thai/English OCR models.
+- เพิ่มตัวเลือกแสดงชื่อไอเทมข้างราคาทั้งในเกมภาษาไทยและอังกฤษ ตัวเลือกนี้ปิดไว้เป็นค่าเริ่มต้น เปิดแล้วเห็นผลทันที ชื่อที่แสดงอิงตามข้อมูลของ poe.ninja จึงอาจเป็นภาษาอังกฤษ
+- แก้กรณีรางวัลสกิล Kalguuran แสดงราคาของหินสกิลหยาบ และปรับการอ่านคำว่า `WORLD` บน Atlas ที่ความละเอียด 1920 × 1080 ตาม [บันทึกการเปลี่ยนแปลงของต้นฉบับ](CHANGELOG.md)
+- GitHub เผยแพร่รุ่นนี้เป็น **Latest** แล้ว หน้าต่างโปรแกรมรุ่นนี้ยังแสดง `TH β1 · v3.17.0` ตามรูปแบบเลขรุ่นเดิม
 
-Close the old app first. Beta 1 and the earlier plain Beta 2 ZIP need this manual migration once.
-The Windows packages are unsigned. Verify the download against the release checksums.
+## ติดตั้ง
 
-## How updates work
+ใช้ Windows 10 รุ่น 2004 ขึ้นไป หรือ Windows 11 แบบ x64 ทั้งสองชุดมี .NET และโมเดลอ่านภาษาไทยกับอังกฤษมาให้แล้ว หากเปิดรุ่นเก่าอยู่ ให้คลิกขวาที่ไอคอนในถาดระบบแล้วเลือก **ออกจากโปรแกรม** ก่อน
 
-The app updates itself straight from this repo's GitHub Releases — there's no separate update server.
+เลือกไฟล์ **เพียงหนึ่งแบบ** จากส่วน **Assets** ใน [หน้าดาวน์โหลด](https://github.com/zixsorus/PoeAncientsPriceHelper/releases/latest)
 
-- On startup and every 30 minutes it checks for a newer Thai beta on the win-th-x64 channel and, if there is one, downloads it in the background.
-- When ready, an update link appears in the main window — click it to install and relaunch
-  instantly into the new version.
-- Prefer not to interrupt what you're doing? Just ignore it. The next time you **close** the app, the
-  staged update is applied silently, so you're already on the new version the next time you open it.
-- Your `config.json` (calibration, league, hotkeys, theme) lives in `%LocalAppData%\PoeAncientsPriceHelper-TH`
-  and is **kept across updates** — updating never resets your settings.
+| เลือกแบบไหน | ไฟล์และวิธีเปิด |
+| --- | --- |
+| **Setup** สำหรับติดตั้งในบัญชี Windows ที่ใช้อยู่ | เปิด `PoeAncientsPriceHelper.Thai-win-th-x64-Setup.exe` แล้วทำตามขั้นตอน |
+| **Portable** สำหรับเก็บไว้ในโฟลเดอร์ที่เลือกเอง | แตก `PoeAncientsPriceHelper.Thai-win-th-x64-Portable.zip` ทั้งชุดลงโฟลเดอร์ใหม่ที่คุณมีสิทธิ์เขียนไฟล์ เปิด `Poe Ancients Price Helper TH.exe` ที่อยู่ชั้นนอกสุด |
 
-Updating is powered by [Velopack](https://velopack.io/) (see [Acknowledgements](#acknowledgements)).
+สำหรับ Portable ให้เก็บตัวเปิดโปรแกรม, `Update.exe`, `.portable` และโฟลเดอร์ `current` ไว้ด้วยกัน เพื่อให้ระบบอัปเดตทำงานได้ ไม่ต้องโหลดไฟล์ `.nupkg` หรือ Source code มาเปิดเอง
 
-## Troubleshooting
+ไฟล์ Windows รุ่นนี้ยังไม่มีลายเซ็นดิจิทัล หากต้องการตรวจว่าไฟล์ที่ดาวน์โหลดตรงกับไฟล์ที่เผยแพร่ ให้ดู [วิธีตรวจไฟล์](#verify)
 
-### Prices won't load / poe.ninja fetches keep failing
+## เริ่มใช้งานครั้งแรก
 
-On some connections (Starlink and other CGNAT setups are the usual culprits) the IPv6 network path
-is broken even though IPv4 works fine. Since `poe.ninja` resolves to both IPv6 and IPv4 addresses,
-the app can end up trying the dead IPv6 route and stalling until each request times out — so prices
-never appear.
+1. **เลือกลีก** ให้ตรงกับตัวละครที่กำลังเล่น เพื่อให้ราคาอ้างอิงมาจากตลาดเดียวกัน
+2. **ตั้งภาษาเมนู** เปิด **Settings → Interface language → ไทย** ค่านี้เปลี่ยนเฉพาะภาษาของโปรแกรม
+3. **ตั้งภาษาเกม** ถ้าเกมแสดงชื่อไอเทมเป็นไทย ให้เลือก **ภาษาเกม → ไทย (Thai · ทดลอง)** ถ้าเล่นเกมอังกฤษ ให้คง **English** ไว้ แล้วปิดหน้าตั้งค่า
+4. **เลือกพื้นที่สแกน** เปิดแผงแลกของในเกม กด **F4** ลากกรอบจากไอคอนซ้ายสุดถึงท้ายชื่อไอเทม ครอบรายการตั้งแต่แถวแรกถึงแถวสุดท้าย เว้นแถบเลื่อนและฉากมืดไว้ด้านนอก กด **Enter** เพื่อยืนยัน หรือ **Esc** เพื่อยกเลิก
+5. **กด F5** เพื่อเริ่มสแกน กดอีกครั้งเพื่อหยุด โปรแกรมจำกรอบไว้ให้ หากขยับหน้าต่างเกมหรือเปลี่ยนความละเอียดจนตำแหน่งแผงเปลี่ยน ให้กด **F4** เลือกใหม่
 
-**As of v3.5.7 this is handled automatically** — the app races the IPv4 and IPv6 routes and uses
-whichever connects first, so a dead IPv6 path falls back to IPv4 on its own. Just update and it
-should work; no firewall rule needed.
+<details>
+<summary>ดูภาพตัวอย่างการตีกรอบและป้ายราคาจากเกมภาษาอังกฤษ</summary>
 
-If you're on an older version and can't update, you can force the app onto IPv4 by blocking its
-outbound IPv6 traffic with a firewall rule. Open **Windows PowerShell as Administrator** and run:
+**กรอบสแกน** ควรครอบเฉพาะรายการที่ต้องการอ่าน
+
+![ตัวอย่างการลากกรอบรอบรายการไอเทมในเกม](src/PoeAncientsPriceHelper/docs/calibrate.png)
+
+**หลังเริ่มสแกน** ป้ายราคาจะอยู่ข้างแถวที่ตรงกัน
+
+![ตัวอย่างป้ายราคาข้างรายการไอเทม](src/PoeAncientsPriceHelper/docs/pricing.png)
+
+</details>
+
+## อ่านป้ายราคา
+
+| สิ่งที่เห็น | ความหมาย |
+| --- | --- |
+| `6 (2 ต่อชิ้น)` | ตัวอย่างไอเทม 3 ชิ้น ราคาชิ้นละ 2 รวมทั้งกอง 6 ดูสกุลเงินจากไอคอนข้างตัวเลข |
+| `?` | ยังยืนยันรายการหรือข้อมูลที่ใช้คิดราคาไม่ได้ ลองหยุดเลื่อนและเลื่อนเมาส์ออกจากแผง |
+| `ไม่มีข้อมูล` | จับคู่ไอเทมได้ แต่ไม่มีข้อมูลตลาดสำหรับรายการนั้นในลีกที่เลือก |
+| ไม่มีป้ายทั้งแผง | โปรแกรมอาจไม่พบแถวที่รู้จัก กรอบอาจคลาดจากรายการ หรือเกมอาจไม่ได้อยู่ด้านหน้า |
+
+สำหรับหินหยาบประเภทสกิล สปิริต และซัพพอร์ต โปรแกรมต้องอ่านชนิดและเลเวลได้ตรงกันจึงจะแสดงราคา เพราะราคาอาจต่างกันหลายเท่าแม้เลเวลห่างกันเพียงหนึ่งระดับ
+
+## ปุ่มลัดและการตั้งค่า
+
+| ปุ่มเริ่มต้น | การทำงาน |
+| --- | --- |
+| **F5** | เริ่มหรือหยุดสแกน |
+| **F4** | เลือกกรอบสแกนรายการใหม่ |
+| **F3** | แสดงหรือซ่อนกรอบตรวจสอบตำแหน่ง |
+| **F6** | เลือกพื้นที่รอบตัวนับ Ritual |
+| **Esc** หรือ **Ctrl ซ้าย + คลิกซ้าย** | ซ่อนป้ายราคา เมื่อปิดแผงแล้วเปิดใหม่จึงดูราคาได้อีกครั้ง |
+
+- **ราคาและการทำงานเบื้องหลัง** โปรแกรมโหลดราคาจาก poe.ninja ทุก 30 นาทีตามปกติ ย่อโปรแกรมไปที่ถาดระบบได้ เมื่อสลับออกจากเกม โปรแกรมจะพักการสแกนและกลับมาทำงานเมื่อคุณกลับเข้าเกม
+- **เริ่มอัตโนมัติ** เมื่อกำหนดกรอบแล้ว ครั้งต่อไปที่เปิดโปรแกรมจะเริ่มสแกนและย่อไปที่ถาดระบบหากเปิดตัวเลือกนี้อยู่ ดับเบิลคลิกไอคอนเพื่อเปิดหน้าต่างกลับมา
+- **ธีม** เลือกได้ 5 แบบ ได้แก่ Toxic (ค่าเริ่มต้น), Midnight, Obsidian, Abyss และ Ember
+
+### ตัวช่วยในเกมที่ยังอยู่ในช่วงทดลอง
+
+**เสียงเตือน Ritual** เปิดไว้เป็นค่าเริ่มต้น กด **F6** แล้วลากกรอบรอบ [ตัวนับ Ritual](src/PoeAncientsPriceHelper/docs/ritual.png) เมื่อจำนวนครบ เช่น `4/4` โปรแกรมจะเล่นเสียงหนึ่งครั้ง เลือกไฟล์เสียงส่วนตัว เช่น `.wav` หรือ `.mp3` ได้ใน **ตั้งค่า**
+
+**Island Rumour** เปิด **ตั้งค่า → เปิดตัวช่วย Island Rumour (ทดลอง)** เพื่อดูแผนที่ ม็อด และคะแนนจากตารางของชุมชนข้างแผง *Uncharted Waters / Island Rumours* บน Atlas โปรแกรมจะมองหาคำว่า [WORLD](src/PoeAncientsPriceHelper/docs/world-region.png) หรือ `ATLAS` เมื่อใช้จอย หากเล่นแบบหน้าต่างแล้วตรวจไม่พบ ให้ปิด **ตรวจหาแผนที่ Atlas อัตโนมัติ** แล้วเลือก **กำหนดพื้นที่ WORLD…** เพื่อลากกรอบรอบคำดังกล่าว
+
+การอ่าน Atlas, Island Rumour และตัวนับ Ritual ในเกมภาษาไทยยังไม่ผ่านการตรวจสอบ ดู [ขอบเขตและผลทดสอบตัวอ่านไทย](docs/thai.md) แยกตามรุ่น
+
+## อัปเดตโปรแกรม
+
+ทั้ง Setup และ Portable ที่แพ็กด้วย [Velopack](https://velopack.io/) ตรวจรุ่นใหม่จาก [GitHub Releases ของรุ่นไทย](https://github.com/zixsorus/PoeAncientsPriceHelper/releases) เมื่อเปิดโปรแกรมและทุก 30 นาที ระบบดาวน์โหลดแพ็กเกจที่ใหม่กว่าในช่อง `win-th-x64` ไว้เบื้องหลัง ช่องนี้รับรุ่นไทยที่เผยแพร่เป็น Pre-release ด้วย
+
+- **อัปเดตทันที** คลิกข้อความอัปเดตที่หน้าหลักเมื่อดาวน์โหลดเสร็จ โปรแกรมจะติดตั้งแล้วเปิดใหม่
+- **อัปเดตหลังเล่นเสร็จ** เลือก **ออกจากโปรแกรม** ที่ถาดระบบเพื่อให้ติดตั้งตอนปิด การย่อหน้าต่างยังทำให้โปรแกรมทำงานต่อ
+- **ย้ายจากรุ่นเก่า** หากใช้ Beta 1 หรือ ZIP รุ่นแรกที่ไม่มี `Update.exe` ให้ติดตั้ง Setup หรือแตก Portable ชุดใหม่ด้วยตัวเองหนึ่งครั้ง
+
+กรอบสแกน ลีก ปุ่มลัด และธีมเก็บอยู่ใน `%LOCALAPPDATA%\PoeAncientsPriceHelper-TH\config.json` แยกจากโปรแกรมต้นฉบับ การอัปเดตรุ่นไทยจะเก็บค่าที่ตั้งไว้ หากอัปเดตไม่ได้ ให้ตรวจ `update.log` ในโฟลเดอร์เดียวกัน
+
+## แก้ปัญหาที่พบบ่อย
+
+### อ่านภาษาไทยไม่ได้ หรือจับคู่ผิดแถว
+
+ตรวจ **ภาษาเกม** ก่อน แล้วกด **F4** ตีกรอบใหม่ให้เห็นชื่อและจำนวนครบ หากเปิดตัวอ่านไทยไม่ได้ ให้ตรวจว่าโฟลเดอร์ `tessdata`, `locales` และ `x64` อยู่ครบข้างตัวโปรแกรมจริง (ใน `current` สำหรับ Portable) และตรวจ Microsoft Visual C++ Runtime x64
+
+หากผิดเฉพาะบางชื่อ ให้เปิดตัวเลือกแสดงชื่อข้างราคาแล้วเทียบกับชื่อในเกม เก็บภาพเฉพาะแผงไว้ [แจ้งปัญหา](#contribute) เพื่อให้ผู้พัฒนาตรวจได้ว่าโปรแกรมอ่านผิดหรือข้อมูลชื่อยังไม่ครบ
+
+### เข้าเกมแล้วป้ายยังไม่ขึ้น
+
+ตรวจว่ากำลังสแกนอยู่ หากเพิ่งกดซ่อนป้าย ให้ปิดแผงแล้วเปิดใหม่ ลองกด **F3** เพื่อตรวจตำแหน่งกรอบ
+
+หากยังไม่เห็นราคา ให้ตรวจว่าโปรแกรมพักการสแกนเพราะคิดว่าเกมอยู่เบื้องหลังหรือไม่
+
+1. คลิก **วินิจฉัย** ที่หน้าหลัก แล้วยืนยันให้โปรแกรมเปิดใหม่ในโหมดบันทึกข้อมูล
+2. กด **F5** เริ่มสแกน กลับเข้าเกม แล้วเปิดแผงให้เกิดอาการเดิม
+3. คลิก **เปิดบันทึก** ที่หน้าหลัก แล้วค้นหา `paused (game not foreground)` ใน `scan_log.txt`
+
+ถ้าพบข้อความนี้ขณะอยู่ในเกม ให้ลองยกเลิก **ตั้งค่า → สแกนเฉพาะเมื่อใช้งานหน้าต่าง Path of Exile** โปรแกรมจะสแกนต่อเมื่อสลับไปแอปอื่นด้วย จึงอาจใช้ CPU เพิ่มขึ้น
+
+### โหลดราคาจาก poe.ninja ไม่สำเร็จ
+
+ตรวจอินเทอร์เน็ตและลีกที่เลือกก่อน บางเครือข่าย เช่น Starlink หรือเครือข่ายที่ใช้ CGNAT อาจเชื่อมต่อผ่าน IPv6 ไม่สำเร็จแม้ IPv4 ยังใช้ได้ ตั้งแต่ต้นฉบับ v3.5.7 โปรแกรมจะลองทั้งสองเส้นทางแล้วใช้เส้นทางที่เชื่อมต่อได้ก่อน รุ่นไทยนี้จึงไม่จำเป็นต้องตั้งกฎไฟร์วอลล์เพื่อบังคับ IPv4 ตาม [วิธีแก้สำหรับรุ่นเก่าในคู่มือต้นฉบับ](https://github.com/pedro-quiterio/PoeAncientsPriceHelper/blob/0a458472144b32088cf429da9c42f76e03e5a86c/README.md#troubleshooting) ขอบคุณชุมชนที่ช่วยหาสาเหตุนี้
+
+<a id="verify"></a>
+
+### Windows หรือโปรแกรมป้องกันไวรัสแจ้งเตือน
+
+ไฟล์ที่เพิ่งเผยแพร่และยังไม่มีลายเซ็นดิจิทัลอาจถูกเตือนจากประวัติการดาวน์โหลดที่มีน้อย โปรแกรมนี้จับภาพหน้าจอ รับปุ่มลัดขณะอยู่ในเกม และใช้อินเทอร์เน็ตเพื่อตรวจราคาและอัปเดตด้วย ควรตรวจสอบคำเตือนแต่ละครั้งก่อนเปิดไฟล์
+
+ดาวน์โหลด `SHA256SUMS.txt` จาก Release เดียวกับไฟล์ที่เลือก เปิด PowerShell ในโฟลเดอร์ดาวน์โหลด แล้วตรวจค่า SHA-256 ตัวอย่างนี้ใช้ไฟล์ Setup หากใช้ Portable ให้เปลี่ยนชื่อไฟล์เป็นชื่อ ZIP
 
 ```powershell
-New-NetFirewallRule -DisplayName "Block IPv6 - PoeAncientsPriceHelper" `
-  -Direction Outbound `
-  -Program "C:\Users\<YOUR-USERNAME>\AppData\Local\PoeAncientsPriceHelper.Thai\current\PoeAncientsPriceHelper.exe" `
-  -RemoteAddress "::-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff" `
-  -Protocol TCP `
-  -Action Block
+$file = 'PoeAncientsPriceHelper.Thai-win-th-x64-Setup.exe'
+Get-FileHash -LiteralPath $file -Algorithm SHA256
+Select-String -Path .\SHA256SUMS.txt -SimpleMatch $file
 ```
 
-Replace `<YOUR-USERNAME>` with your Windows username (the path above is the default install
-location). Restart the app and prices should load over IPv4.
+เทียบตัวเลขและตัวอักษรทั้ง 64 ตัว โดยไม่ต้องสนใจตัวพิมพ์เล็กหรือใหญ่ หากไม่ตรงหรือหาแถวของไฟล์ไม่พบ ให้หยุดก่อนเปิดไฟล์ ค่าที่ตรงกันยืนยันได้ว่าไฟล์ตรงกับชุดที่เผยแพร่เท่านั้น หากยังมีคำเตือน ให้ขอให้ผู้ผลิตโปรแกรมป้องกันไวรัสช่วยตรวจสอบ หรือ [ตรวจโค้ดและสร้างโปรแกรมเอง](#build)
 
-To undo it later:
+<a id="contribute"></a>
+
+## ร่วมพัฒนากับชุมชนไทย
+
+**ช่วยทดสอบได้โดยไม่ต้องเขียนโค้ด** เมื่อเจอรายการที่อ่านผิด ให้ [เปิด Issue ในคลังรุ่นไทย](https://github.com/zixsorus/PoeAncientsPriceHelper/issues/new) พร้อมภาพที่ตัดให้เห็นเฉพาะแผง ปิดบังชื่อผู้เล่นและข้อความแชตก่อนแนบ คัดลอกแบบฟอร์มนี้ไปใช้ได้เลย
+
+```text
+รุ่นโปรแกรมและวิธีติดตั้ง (Setup หรือ Portable)
+ลีกและภาษาในเกม
+ความละเอียดหน้าจอและขนาด UI
+ขั้นตอนที่ทำให้เกิดปัญหา
+ชื่อไอเทม จำนวน ชั้น และเลเวลที่เห็นในเกม
+ชื่อและราคาที่โปรแกรมแสดง
+ผลที่คาดไว้
+```
+
+**ช่วยแก้ชื่อหรือคำแปล** เทียบ [ตารางชื่อไอเทม](docs/thai-items.csv) กับข้อความในเกม แก้ชื่อใน [th.json](src/PoeAncientsPriceHelper/locales/th.json) โดยคงคีย์อังกฤษไว้ ส่วนคำแปลเมนูอยู่ใน [Strings.th.xaml](src/PoeAncientsPriceHelper/Resources/Strings.th.xaml)
+
+**ส่งโค้ด** อ่าน [แนวทางการมีส่วนร่วม](CONTRIBUTING.md) แล้วสร้างสาขางานจาก `feature/thai` เมื่อทดสอบแล้ว เปิด [Pull Request](https://github.com/zixsorus/PoeAncientsPriceHelper/compare) โดยเลือกคลังปลายทาง **`zixsorus/PoeAncientsPriceHelper`** และสาขา **`feature/thai`** ระบุสิ่งที่แก้และวิธีทดสอบ ส่งเฉพาะซอร์สโค้ด เอกสาร หรือข้อมูลที่เกี่ยวข้อง เก็บไฟล์ EXE, DLL และชุดติดตั้งไว้นอก PR ส่วน `main` ใช้ติดตามต้นฉบับ
+
+<a id="build"></a>
+
+## สร้างโปรแกรมจากซอร์ส
+
+ใช้ Windows x64 กับ [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0) เปิด PowerShell ที่โฟลเดอร์โครงการบนสาขา `feature/thai` แล้วดาวน์โหลดโมเดล OCR ตามรุ่นที่กำหนด สคริปต์จะตรวจค่า SHA-256 ให้ก่อนใช้งาน
 
 ```powershell
-Remove-NetFirewallRule -DisplayName "Block IPv6 - PoeAncientsPriceHelper"
-```
-
-> Thanks to the community for diagnosing this one.
-
-### The overlay stays hidden / prices never appear while I'm playing
-
-The overlay pauses itself while Path of Exile isn't the active window (so it isn't scanning in the
-background). On most setups it resumes the moment you're back in the game, but some unusual focus
-configurations can make it read the game as “not in front” even while you're playing — the overlay
-then stays hidden. If that happens, open **Settings** and untick **“Only scan while Path of Exile is
-the active window.”** Pricing will then run regardless of what's focused. (The **Open logs** link on
-the main window shows a `paused (game not foreground)` line with the window that grabbed focus, if
-you want to report the setup.)
-
-### Some antivirus software flags it as malware
-
-Some antivirus engines may flag the download with reputation- or ML-based verdicts (names like
-`FileRepMalware` or a `*.ml.score` "moderate" score). **These are false positives**, and here's
-exactly why they happen:
-
-- The app is **unsigned** (no code-signing certificate — those cost money a free tool doesn't have).
-- It's a **new, self-contained build** that few people have downloaded yet, so it has no established
-  file reputation. Verdicts like these are *prevalence*-based — "this file is rare and unsigned" —
-  **not** a match against any known malware.
-- It does exactly the things heuristics are trained to be suspicious of: **captures the screen**,
-  registers **global hotkeys**, and makes **network requests** — all of which are core, documented
-  features of a price overlay.
-
-Your reassurance is that **the full source is right here in this repo** — you can read every line,
-and you can build it yourself (see [Build from source](#build-from-source)) instead of trusting the
-prebuilt download. The vast majority of engines return clean; only a handful of reputation/ML
-heuristics trip on a new, unsigned binary.
-
-If you'd like, you can help by reporting the false positive to your antivirus vendor — most have a
-"submit a false positive" form. These verdicts clear on their own as the release ages and more
-people download it.
-
-## Build from source
-
-Requires the **.NET 10 SDK** ([download](https://dotnet.microsoft.com/en-us/download/dotnet/10.0))
-and **Windows 10 version 2004+** / Windows 11.
-
-```sh
-# get the pinned models first (PowerShell)
-./tools/Get-ThaiModels.ps1
-
-# restore + build
+.\tools\Get-ThaiModels.ps1
 dotnet build PoeAncientsPriceHelper.sln -c Release
-
-# run tests
-dotnet test src/PoeAncientsPriceHelper.Tests/
-
-# build an unpackaged app without auto-update (for Velopack see docs/thai.md)
-dotnet publish src/PoeAncientsPriceHelper/ -c Release -r win-x64 --self-contained true -o publish
+dotnet test PoeAncientsPriceHelper.sln -c Release --no-build
 ```
 
-## Capture backend
+หากต้องการชุดทดสอบที่รวม .NET ไว้ด้วย ให้รันคำสั่งนี้ ผลลัพธ์อยู่ใน `release\local` และยังไม่มีระบบอัปเดตอัตโนมัติ
 
-The screen capture method is configurable via `config.json`:
+```powershell
+dotnet publish src/PoeAncientsPriceHelper -c Release -r win-x64 --self-contained true -o .\release\local
+```
 
-| Value | Description |
-|---|---|
-| `"Auto"` (default) | Uses WGC (GPU-based) with automatic GDI fallback per frame |
-| `"GDI"` | Forces legacy BitBlt capture (higher CPU, universal compatibility) |
+ดู [วิธีทดสอบ OCR ด้วยภาพและสร้างชุดติดตั้ง](docs/thai.md) หรืออ่านสคริปต์ [Pack-Thai.ps1](tools/Pack-Thai.ps1) สำหรับการแพ็กด้วย Velopack
 
-WGC requires Windows 10 2004+. If WGC fails at runtime, the app silently falls back to GDI without
-crashing.
+### วิธีจับภาพหน้าจอ
 
-## Tech
+เลือกได้ที่ **ตั้งค่า → วิธีจับภาพ** มีผลเมื่อเริ่มสแกนครั้งถัดไป ค่าที่บันทึกใน `config.json` ใช้ชื่อ `CaptureBackend`
 
-- **.NET 10** (`net10.0-windows10.0.19041.0`) — WPF (settings window) + WinForms (overlay)
-- **Windows.Media.Ocr** (WinRT) for OCR — no external dependencies
-- **Windows Graphics Capture** via Vortice.Direct3D11 + WinRT interop for screen capture
-- **poe.ninja** API for live price data (parallel fetch over HTTP/2, 30-min auto-refresh)
-- **SharpHook** for global hotkeys
-- **WPF UI** (lepoco) for the settings window UI
-- **Velopack** for the installer and automatic updates
+| ค่า | การทำงาน |
+| --- | --- |
+| `"Auto"` (ค่าเริ่มต้น) | ใช้ Windows Graphics Capture (WGC) ให้ GPU ช่วยจับภาพเพื่อลดภาระ CPU ถ้าจับภาพเฟรมนั้นไม่ได้ โปรแกรมจะใช้ GDI สำรอง |
+| `"GDI"` | ใช้ BitBlt แบบเดิม เหมาะเมื่อ WGC มีปัญหากับเครื่องที่ใช้ แต่อาจใช้ CPU มากขึ้น |
 
-## Contributors
+### เทคโนโลยีที่ใช้
 
-Thanks to the community members who have contributed to the project:
+- **.NET 10** (`net10.0-windows10.0.19041.0`) ใช้ WPF สำหรับหน้าต่างตั้งค่า และ WinForms สำหรับป้ายราคา
+- **Windows.Media.Ocr** ผ่าน WinRT สำหรับการอ่านแบบต้นฉบับ ส่วนโหมดไทยใช้ **Tesseract** กับโมเดลไทยและอังกฤษเพื่ออ่านข้อความในเครื่อง
+- **Windows Graphics Capture** ผ่าน Vortice.Direct3D11 และ WinRT สำหรับจับภาพ
+- **poe.ninja** สำหรับข้อมูลราคา เรียกข้อมูลหลายชุดพร้อมกันผ่าน HTTP/2
+- **SharpHook** สำหรับปุ่มลัด **WPF UI** สำหรับส่วนติดต่อผู้ใช้ และ **Velopack** สำหรับชุดติดตั้งและการอัปเดต
 
-- **[@JoeHsu092015](https://github.com/JoeHsu092015)** — Traditional Chinese (zh-TW) localization.
-- **[@Zatyp-Tema](https://github.com/Zatyp-Tema)** — Russian OCR matching fixes.
-- **[@saxe78](https://github.com/saxe78)** — controller support for the Island Rumour helper.
+## ผู้ร่วมพัฒนาและคำขอบคุณ
 
-## Acknowledgements
+ขอบคุณ [pedro-quiterio](https://github.com/pedro-quiterio) ผู้พัฒนาต้นฉบับ และผู้ร่วมพัฒนาที่ช่วยเพิ่มความสามารถให้โครงการ
 
-This app builds on these open-source projects:
+- [@JoeHsu092015](https://github.com/JoeHsu092015) เพิ่มภาษาจีนตัวเต็ม (zh-TW)
+- [@Zatyp-Tema](https://github.com/Zatyp-Tema) แก้การจับคู่ข้อความภาษารัสเซียจาก OCR
+- [@saxe78](https://github.com/saxe78) เพิ่มการรองรับจอยสำหรับตัวช่วย Island Rumour
 
-- **[Velopack](https://github.com/velopack/velopack)** — installer & auto-update framework, © Caelan
-  Sayler / Velopack Ltd., [MIT License](https://github.com/velopack/velopack/blob/develop/LICENSE).
-- **[WPF UI](https://github.com/lepoco/wpfui)** (lepoco) — MIT License.
-- **[SharpHook](https://github.com/TolikPylypchuk/SharpHook)** — MIT License.
-- **[Vortice.Windows](https://github.com/amerkoleci/Vortice.Windows)** — MIT License.
-- **[Newtonsoft.Json](https://github.com/JamesNK/Newtonsoft.Json)** — MIT License.
-- Price data from **[poe.ninja](https://poe.ninja/poe2)** (unofficial API).
+### ส่วนประกอบและแหล่งข้อมูล
 
-## Support
+- [Velopack](https://github.com/velopack/velopack) © Caelan Sayler / Velopack Ltd. ใช้ [สัญญาอนุญาต MIT](https://github.com/velopack/velopack/blob/develop/LICENSE)
+- [WPF UI โดย lepoco](https://github.com/lepoco/wpfui), [SharpHook](https://github.com/TolikPylypchuk/SharpHook), [Vortice.Windows](https://github.com/amerkoleci/Vortice.Windows) และ [Newtonsoft.Json](https://github.com/JamesNK/Newtonsoft.Json) ใช้สัญญาอนุญาต MIT
+- [Tesseract .NET โดย Charles Weld](https://github.com/charlesw/tesseract), [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) และ [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast/tree/87416418657359cb625c412a48b6e1d6d41c29bd) ใช้สัญญาอนุญาต Apache 2.0 ดูรายละเอียดใน `tessdata/LICENSE` ของชุดโปรแกรม และดู [สัญญาอนุญาต Leptonica](src/PoeAncientsPriceHelper/docs/leptonica-license.txt)
+- ข้อมูลราคาจาก API ที่ไม่เป็นทางการของ [poe.ninja](https://poe.ninja/poe2) และชื่อไอเทมไทยอ้างอิงจาก [PoE2DB](https://poe2db.tw/th/)
 
-If this tool saves you some alt-tabbing, there's a **☕ Buy me a coffee** button right in the app.
-Thanks!
+### สนับสนุนโครงการ
 
-## Disclaimer for those who seem to be troubled by it.. 
-Yes it was helped by AI :D never the less it works and its free!
+หากโปรแกรมช่วยให้คุณสลับออกจากเกมน้อยลง สามารถสนับสนุนผู้พัฒนาต้นฉบับผ่านปุ่ม **☕ สนับสนุน** (Buy me a coffee) ในโปรแกรมได้ ขอบคุณทุกคนที่ช่วยทดสอบและแบ่งปันข้อมูลครับ
+
+ผู้พัฒนาต้นฉบับระบุว่าใช้ AI ช่วยพัฒนาโปรแกรมนี้ และเปิดให้ใช้งานฟรี
