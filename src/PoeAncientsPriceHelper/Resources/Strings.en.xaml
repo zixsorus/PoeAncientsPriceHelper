@@ -16,6 +16,8 @@
     <sys:String x:Key="AutoStartHelp">Only applies once a region is calibrated. Just open the app and it starts in the tray.</sys:String>
     <sys:String x:Key="FocusGate">Only scan while Path of Exile is the active window</sys:String>
     <sys:String x:Key="FocusGateHelp">On by default: pricing pauses when you alt-tab away and resumes when you return. Turn off to keep scanning even when the game isn't in front (uses more CPU in the background).</sys:String>
+    <sys:String x:Key="ShowItemNames">Show the matched item name next to each price</sys:String>
+    <sys:String x:Key="ShowItemNamesHelp">Off by default. Shows which item each price belongs to, so you can spot a wrong match. Applies right away.</sys:String>
     <sys:String x:Key="ScrollTracking">Follow the panel while scrolling (experimental)</sys:String>
     <sys:String x:Key="ScrollTrackingHelp">Off by default. Keeps prices attached to their rows as the reward list scrolls, and remembers off-screen rows. Reshapes the scanner (higher capture rate), so it is experimental. Applies on the next Start.</sys:String>
     <sys:String x:Key="Rumours">Enable Island Rumour helper (experimental)</sys:String>

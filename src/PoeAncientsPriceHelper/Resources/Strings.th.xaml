@@ -16,6 +16,8 @@
     <sys:String x:Key="AutoStartHelp">ต้องกำหนดพื้นที่สแกนก่อน ครั้งถัดไปที่เปิดโปรแกรม ระบบจะเริ่มสแกนและย่อหน้าต่างให้</sys:String>
     <sys:String x:Key="FocusGate">สแกนเฉพาะเมื่อใช้งานหน้าต่าง Path of Exile</sys:String>
     <sys:String x:Key="FocusGateHelp">เปิดไว้เป็นค่าเริ่มต้น เมื่อสลับไปหน้าต่างอื่นจะหยุดสแกนชั่วคราว และสแกนต่อเมื่อกลับเข้าเกม หากปิดตัวเลือกนี้ โปรแกรมจะสแกนต่อในพื้นหลังและใช้ CPU เพิ่มขึ้น</sys:String>
+    <sys:String x:Key="ShowItemNames">แสดงชื่อไอเทมที่จับคู่ได้ข้างราคา</sys:String>
+    <sys:String x:Key="ShowItemNamesHelp">ปิดไว้เป็นค่าเริ่มต้น แสดงชื่อไอเทมที่จับคู่ได้ข้างราคาเพื่อให้สังเกตได้ทันทีหากจับคู่ผิด มีผลทันทีไม่ต้องเปิดโปรแกรมใหม่</sys:String>
     <sys:String x:Key="ScrollTracking">เลื่อนราคาตามแถวไอเทม (ทดลอง)</sys:String>
     <sys:String x:Key="ScrollTrackingHelp">ปิดไว้เป็นค่าเริ่มต้น เมื่อเปิด โปรแกรมจะจับภาพถี่ขึ้นเพื่อเลื่อนราคาตามรายการและจดจำแถวที่เลื่อนพ้นจอ มีผลเมื่อเริ่มสแกนครั้งถัดไป</sys:String>
     <sys:String x:Key="Rumours">เปิดตัวช่วย Island Rumour (ทดลอง)</sys:String>

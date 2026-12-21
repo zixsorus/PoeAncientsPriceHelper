@@ -126,6 +126,7 @@ internal sealed class ScanEngine : IDisposable
         IReadOnlyList<PriceRow> lastPushedRows = [];
         bool lastPushedVisible = false;
         bool lastPushedReading = false;
+        bool lastPushedShowNames = false;
         // Stack memory is now per-row, held on each RowSlot (see MergeReads), so a dropped "Nx" marker
         // on one row can't bleed its multiplier onto another row of the same item.
         int topmostCounter = 0;
@@ -570,15 +571,18 @@ internal sealed class ScanEngine : IDisposable
                     // Skip the cross-thread UpdateState when nothing actually changed since the last
                     // push — the loop ticks far faster than the displayed rows move. The HUD is derived
                     // from lastRows, so it can't change without the rows changing — no extra push gate.
-                    if (!lastRows.SequenceEqual(lastPushedRows) || showPanel != lastPushedVisible || reading != lastPushedReading)
+                    bool showNames = _config.ShowItemNames;   // live: toggling it in Settings re-pushes at once
+                    if (!lastRows.SequenceEqual(lastPushedRows) || showPanel != lastPushedVisible || reading != lastPushedReading ||
+                        showNames != lastPushedShowNames)
                     {
                         var hud = trackScroll
                             ? BuildDebugHud(lastRows) + $" cache={tracking.CachedRows} offset={tracking.Offset} track={tracking.Aligned}"
                             : BuildDebugHud(lastRows);
-                        PriceOverlayManager.UpdateState(lastRows, showPanel, reading, hud);
+                        PriceOverlayManager.UpdateState(lastRows, showPanel, reading, hud, showNames);
                         lastPushedRows = lastRows.ToArray();
                         lastPushedVisible = showPanel;
                         lastPushedReading = reading;
+                        lastPushedShowNames = showNames;
                     }
 
                     topmostCounter++;
@@ -665,9 +669,9 @@ internal sealed class ScanEngine : IDisposable
                 {
                     if (gemEntry.HasMarketData)
                         rows.Add(new PriceRow(stableY, row.RawText, gemEntry.DivineValue, gemEntry.ExaltedValue,
-                            true, row.Multiplier, gemKey, true, MultiplierExplicit: row.MultiplierExplicit));
+                            true, row.Multiplier, gemKey, true, MultiplierExplicit: row.MultiplierExplicit, DisplayName: gemEntry.DisplayName));
                     else
-                        rows.Add(new PriceRow(stableY, row.RawText, 0m, 0m, true, row.Multiplier, gemKey, true, MemeKind.NoInfo, row.MultiplierExplicit));
+                        rows.Add(new PriceRow(stableY, row.RawText, 0m, 0m, true, row.Multiplier, gemKey, true, MemeKind.NoInfo, row.MultiplierExplicit, gemEntry.DisplayName));
                 }
                 else
                     // Recognised as an uncut gem but type+level didn't pin to a known price → '?', never fuzzy.
@@ -758,10 +762,10 @@ internal sealed class ScanEngine : IDisposable
             if (entry != null)
             {
                 if (entry.HasMarketData)
-                    rows.Add(new PriceRow(stableY, row.RawText, entry.DivineValue, entry.ExaltedValue, true, row.Multiplier, matchedKey, exact, MultiplierExplicit: row.MultiplierExplicit));
+                    rows.Add(new PriceRow(stableY, row.RawText, entry.DivineValue, entry.ExaltedValue, true, row.Multiplier, matchedKey, exact, MultiplierExplicit: row.MultiplierExplicit, DisplayName: entry.DisplayName));
                 else
                     // Known item (matched in poe.ninja) but no trading data — show "no info".
-                    rows.Add(new PriceRow(stableY, row.RawText, 0m, 0m, true, row.Multiplier, matchedKey, true, MemeKind.NoInfo, row.MultiplierExplicit));
+                    rows.Add(new PriceRow(stableY, row.RawText, 0m, 0m, true, row.Multiplier, matchedKey, true, MemeKind.NoInfo, row.MultiplierExplicit, entry.DisplayName));
             }
             else
                 rows.Add(new PriceRow(stableY, row.RawText, 0m, 0m, false, row.Multiplier, row.NormalizedName, MultiplierExplicit: row.MultiplierExplicit));
@@ -773,11 +777,6 @@ internal sealed class ScanEngine : IDisposable
     // Pre-compiled regexes for gem detection (TryResolveGemKey runs on every OCR'd line).
     private static readonly Regex GemTypePattern = new(@"\b(skill|spirit|support)\b", RegexOptions.Compiled);
     private static readonly Regex GemLevelPattern = new(@"\blevel\s+(\d+)\b", RegexOptions.Compiled);
-    // The rune-combination panel names an uncut-skill-gem reward as "Skill Level N: <skill>" (e.g.
-    // "Skill Level 20: Skyfall") — no "gem" word, with a skill name trailing after the level. Its
-    // signature is the type word "skill" IMMEDIATELY followed by "level N"; the exchange panel's
-    // "uncut skill gem level N" always has "gem" between the two, so the two forms never collide.
-    private static readonly Regex RuneSkillPattern = new(@"\bskill\s+level\s+(\d+)\b", RegexOptions.Compiled);
 
     // Minimum character-similarity (1 - editDistance/maxLen) for a fuzzy price match.
     // 0.84 lets ~2 wrong characters through on a 12+ char name, 1 on a ~6 char name —
@@ -815,37 +814,24 @@ internal sealed class ScanEngine : IDisposable
         return best is not null ? (best, bestScore) : null;
     }
 
-    // Detect an uncut gem and pin its identity. Returns true when the name is an uncut gem, in either
-    // of the two spellings the game uses:
-    //   • Exchange panel — "Uncut Skill Gem (Level 20)": a type word skill/spirit/support together with
-    //     "gem". The discriminating type word and "gem" are what mark it, so a slip in the boilerplate
-    //     words ("uncot", "levei") doesn't hide a gem. When a level number is also present, `key` is the
-    //     canonical price key with the type and level pinned exactly (no fuzzy). When the level can't be
-    //     read, `key` is null so the caller shows '?' rather than guessing an adjacent level.
-    //   • Rune-combination panel — "Skill Level 20: Skyfall": no "gem" word, a skill name trailing after
-    //     the level. Every skill at a given level is the same uncut skill gem, so the trailing skill name
-    //     is ignored and only the level pins the price. poe.ninja now lists uncut skill gems levels 1–20,
-    //     which is what makes this priceable at all (#59; previously left unpriced under #48). SUPPORT
-    //     rewards on this panel ("Support: Healing Runes") are deliberately NOT handled: they carry no
-    //     level, and poe.ninja only prices support gems per level, so there is nothing to pin.
+    // Detect an uncut gem and pin its identity. Returns true when the name is an uncut gem (a type
+    // word skill/spirit/support together with "gem"); the discriminating type word and "gem" are what
+    // mark it, so a slip in the boilerplate words ("uncot", "levei") doesn't hide a gem. When a level
+    // number is also present, `key` is the canonical price key with the type and level pinned exactly
+    // (no fuzzy). When the level can't be read, `key` is null so the caller shows '?' rather than
+    // guessing an adjacent level (which can be several-fold off).
+    // The Runeshape Combinations panel's "Skill Level 20: Bitter Dead" rewards are deliberately NOT
+    // handled: they are already-cut Kalguuran skill gems, which can't be turned back into an uncut gem,
+    // so the uncut gem price (used in 3.11.0 to 3.16.0) overstated them. poe.ninja doesn't price them.
     internal static bool TryResolveGemKey(string normalizedName, out string? key)
     {
         key = null;
-        if (normalizedName.Contains("gem"))
-        {
-            var type = GemTypePattern.Match(normalizedName);
-            if (!type.Success) return false;
-            var lvl = GemLevelPattern.Match(normalizedName);
-            if (lvl.Success) key = $"uncut {type.Groups[1].Value} gem level {lvl.Groups[1].Value}";
-            return true;
-        }
-        var rune = RuneSkillPattern.Match(normalizedName);
-        if (rune.Success)
-        {
-            key = $"uncut skill gem level {rune.Groups[1].Value}";
-            return true;
-        }
-        return false;
+        if (!normalizedName.Contains("gem")) return false;
+        var type = GemTypePattern.Match(normalizedName);
+        if (!type.Success) return false;
+        var lvl = GemLevelPattern.Match(normalizedName);
+        if (lvl.Success) key = $"uncut {type.Groups[1].Value} gem level {lvl.Groups[1].Value}";
+        return true;
     }
 
     internal static int Levenshtein(string a, string b)

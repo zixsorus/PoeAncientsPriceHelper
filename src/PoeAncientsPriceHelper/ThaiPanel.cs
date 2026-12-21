@@ -72,7 +72,8 @@ internal static class ThaiPanel
                 MultiplierExplicit: row.MultiplierExplicit, ShowUnknown: !known);
         }
         return new(row.CenterY, row.RawText, price.DivineValue, price.ExaltedValue, true, row.Multiplier,
-            key, true, price.HasMarketData ? MemeKind.None : MemeKind.NoInfo, row.MultiplierExplicit);
+            key, true, price.HasMarketData ? MemeKind.None : MemeKind.NoInfo, row.MultiplierExplicit,
+            DisplayName: price.DisplayName);
     }
 
     // Input has dark glyphs on a light background. Check beyond the OCR box for a dropped suffix.

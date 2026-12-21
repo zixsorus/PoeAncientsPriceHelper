@@ -158,6 +158,11 @@
                       Checked="PauseWhenUnfocusedBox_Changed" Unchecked="PauseWhenUnfocusedBox_Changed"/>
             <TextBlock Foreground="#999" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"
                        Text="{DynamicResource FocusGateHelp}"/>
+            <CheckBox x:Name="ShowItemNamesBox" Foreground="#CCC" FontSize="12" Margin="0,10,0,0"
+                      Content="{DynamicResource ShowItemNames}"
+                      Checked="ShowItemNamesBox_Changed" Unchecked="ShowItemNamesBox_Changed"/>
+            <TextBlock Foreground="#999" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"
+                       Text="{DynamicResource ShowItemNamesHelp}"/>
             <CheckBox x:Name="ScrollTrackingBox" Foreground="#CCC" FontSize="12" Margin="0,10,0,0"
                       Content="{DynamicResource ScrollTracking}"
                       Checked="ScrollTrackingBox_Changed" Unchecked="ScrollTrackingBox_Changed"/>
