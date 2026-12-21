@@ -8,7 +8,7 @@
 body{max-width:750px;margin:auto;padding:32px 5% 60px}
 h1,h2{line-height:1.4;margin:1.3em 0 .3em}h1{font-size:1.85rem}h2{font-size:1.25rem;color:#9ae2d4}
 strong,kbd{color:#fed58b}kbd,code{border:1px solid #4a535b;border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
-li{margin:.45em 0}figure{margin:1em 0}img{width:100%;border-radius:6px}figcaption,footer{color:#b0bcc8;font-size:.9rem}
+li{margin:.45em 0}figure{margin:1em 0}img{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:6px}figcaption,footer{color:#b0bcc8;font-size:.9rem}
 a{color:#96caff}aside{background:#232c35;padding:14px 18px;border-left:3px solid #ffc875}small{letter-spacing:.12em;color:#9ae2d4}
 </style>
 <main>
@@ -23,10 +23,11 @@ a{color:#96caff}aside{background:#232c35;padding:14px 18px;border-left:3px solid
 <li>เปิดแผงในเกม กด <kbd>F4</kbd> ลากกรอบครอบแถวรายการบนพื้นสีอ่อน ตั้งแต่ไอคอนซ้ายถึงท้ายชื่อด้านขวา รวมแถวสุดท้ายให้ครบ เลี่ยงแถบเลื่อนและฉากมืด กด <kbd>Enter</kbd> ยืนยัน หรือ <kbd>Esc</kbd> ยกเลิก</li>
 <li>กด <kbd>F5</kbd> เพื่อเริ่มหรือหยุดสแกน หากเปลี่ยนความละเอียดหรือขนาดหน้าจอ ให้เลือกพื้นที่ใหม่</li>
 </ol>
-<figure><img src="calibrate.png" alt="ตัวอย่างการลากกรอบล้อมแผงรายการในเกม"><figcaption>ตัวอย่างจากคู่มือต้นฉบับภาษาอังกฤษ ใช้ดูขอบเขตของกรอบ</figcaption></figure>
+<figure><img src="calibrate.th.png" width="543" height="621" alt="กรอบสีเขียวครอบรายการทั้ง 10 แถวในแผงแลกของภาษาไทย"><figcaption>เว้นหัวข้อแผงไว้นอกกรอบ ลากให้ครอบไอคอนและชื่อครบทุกแถว แล้วกด <kbd>Enter</kbd> เพื่อยืนยัน</figcaption></figure>
 <h2>อ่านราคาอย่างไร</h2>
 <p>เปิด <strong>ตั้งค่า → แสดงชื่อไอเทมที่จับคู่ได้ข้างราคา</strong> เพื่อเทียบชื่อจาก poe.ninja กับชื่อในเกม ตัวเลือกนี้ปิดไว้ตอนเริ่มต้น เปิดแล้วเห็นผลทันที ชื่อที่แสดงอาจเป็นภาษาอังกฤษ</p>
-<p>เลขหน้าเป็นราคารวมทั้งกอง เลขในวงเล็บเป็นราคาต่อชิ้น เช่น จำนวน 3 ชิ้น ราคาชิ้นละ 2 จะแสดง <strong>6 (2 ต่อชิ้น)</strong> ดูสกุลเงินที่ไอคอนข้างราคา</p>
+<figure><img src="pricing.th.png" width="811" height="619" alt="ป้ายราคาในเกมภาษาไทย แถว Gemcutter's Prism จำนวน 3 ชิ้นแสดงราคารวม 9.6 และราคาต่อชิ้น 3.2"><figcaption>หลังเริ่มสแกน ป้ายราคาจะอยู่ทางขวาของแต่ละแถว ตัวเลขสีเขียวแสดงแถวที่มีมูลค่ารวมสูงสุดในกลุ่มที่แสดงราคาได้ ราคานี้เป็นราคา ณ เวลาที่ถ่ายภาพ</figcaption></figure>
+<p>ลองเทียบ <strong>Gemcutter's Prism</strong> ในแถวที่ 2 กับแถวที่ 4 ทั้งคู่ราคาชิ้นละ 3.2 เท่ากัน แต่กอง 3 ชิ้นแสดง <strong>9.6 (3.2 ต่อชิ้น)</strong> ส่วนกอง 2 ชิ้นแสดง <strong>6.4 (3.2 ต่อชิ้น)</strong> ดูสกุลเงินจากไอคอนข้างราคา</p>
 <p><strong>?</strong> หมายถึงยังยืนยันชื่อหรือราคาไม่ได้ ส่วน <strong>ไม่มีข้อมูล</strong> หมายถึงรู้จักรายการแต่ไม่มีข้อมูลตลาด บางแถวอาจว่างเมื่ออ่านข้อความไม่ออก ให้หยุดเลื่อนและตรวจว่าไม่มีข้อความอื่นบังแผง</p>
 <h2>อัปเดตรุ่นภาษาไทย</h2>
 <p>ใช้ Setup หรือแตก Portable ZIP ทั้งชุดแล้วเปิด <code>Poe Ancients Price Helper TH.exe</code> ที่โฟลเดอร์หลัก โปรแกรมตรวจรุ่นไทยจาก <a href="https://github.com/zixsorus/PoeAncientsPriceHelper/releases/latest">GitHub Releases</a> เมื่อเปิดและทุก 30 นาที เมื่อดาวน์โหลดเสร็จ คลิกข้อความอัปเดตที่หน้าหลักเพื่อเริ่มใหม่ หรือออกจากโปรแกรมเพื่อให้ติดตั้งตอนปิด การย่อไปถาดระบบยังไม่ถือว่าออก</p>
