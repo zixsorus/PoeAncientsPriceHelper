@@ -16,6 +16,9 @@
     <sys:String x:Key="AutoStartHelp">Only applies once a region is calibrated. Just open the app and it starts in the tray.</sys:String>
     <sys:String x:Key="FocusGate">Only scan while Path of Exile is the active window</sys:String>
     <sys:String x:Key="FocusGateHelp">On by default: pricing pauses when you alt-tab away and resumes when you return. Turn off to keep scanning even when the game isn't in front (uses more CPU in the background).</sys:String>
+    <sys:String x:Key="PriceCurrencyLabel">Display currency</sys:String>
+    <sys:String x:Key="PriceCurrencyAuto">Auto</sys:String>
+    <sys:String x:Key="PriceCurrencyHelp">Auto uses Exalted below 1 Divine per item and Divine at 1 or above. Changes apply immediately.</sys:String>
     <sys:String x:Key="ShowItemNames">Show the matched item name next to each price</sys:String>
     <sys:String x:Key="ShowItemNamesHelp">Off by default. Shows which item each price belongs to, so you can spot a wrong match. Applies right away.</sys:String>
     <sys:String x:Key="ScrollTracking">Follow the panel while scrolling (experimental)</sys:String>

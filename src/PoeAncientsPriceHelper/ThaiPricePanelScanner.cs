@@ -62,28 +62,39 @@ internal sealed class ThaiPricePanelScanner : IPricePanelScanner
         int width = inverted.Width;
         int scale = Math.Clamp(2400 / Math.Max(width, inverted.Height), 1, 2);
         using var image = OcrScanner.Upscale(inverted, scale);
-        var currencyReads = new HashSet<OcrRow>();
-        var rows = Read(image, scale, PageSegMode.SingleBlock, currencyReads);
+        var isolatedReads = new HashSet<OcrRow>();
+        var rows = Read(image, scale, PageSegMode.SingleBlock, isolatedReads);
         if (scale == 1) return rows;
         for (int i = 0; i < rows.Count; i++)
         {
             var first = rows[i];
             if (ThaiPanel.Key(first, _names) != null) continue;
-            if (currencyReads.Contains(first))
+            if (isolatedReads.Contains(first))
             {
                 // Bound the first/last row too: an empty page can extend far below the label.
-                int radius = Math.Min(32, Math.Min(
+                bool checkStack = ThaiPanel.NeedsSingleStackRead(first);
+                int radius = Math.Min(checkStack ? 20 : 32, Math.Min(
                     i == 0 ? 32 : (first.CenterY - rows[i-1].CenterY) / 2,
                     i == rows.Count-1 ? 32 : (rows[i+1].CenterY - first.CenterY) / 2));
                 if (radius < 8) continue;
                 int y0 = Math.Max(0, first.CenterY - radius);
                 int y1 = Math.Min(inverted.Height, first.CenterY + radius);
                 using var band = OcrScanner.CropBitmap(inverted, 0, y0, width, y1 - y0);
-                using var line = OcrScanner.Upscale(band, scale);
-                var retry = Read(line, scale, PageSegMode.SingleLine);
-                if (retry.Count == 1 && Math.Abs(retry[0].CenterY + y0 - first.CenterY) <= 4
-                    && ThaiPanel.ConfirmCurrency(first, retry[0], _names))
+                // A different scale helps distinguish the marker from Thai glyphs.
+                // Only the damaged-stack path needs a second scale.
+                ReadOnlySpan<int> scales = checkStack ? [1, 4] : [scale];
+                foreach (int factor in scales)
+                {
+                    using var line = factor == 1 ? null : OcrScanner.Upscale(band, factor);
+                    var retry = Read(line ?? band, factor, PageSegMode.SingleLine);
+                    if (retry.Count != 1 || Math.Abs(retry[0].CenterY + y0 - first.CenterY) > 4) continue;
+                    bool confirmed = checkStack
+                        ? ThaiPanel.ConfirmSingleStack(first, retry[0], _names)
+                        : ThaiPanel.ConfirmCurrency(first, retry[0], _names);
+                    if (!confirmed) continue;
                     rows[i] = retry[0] with { CenterY = first.CenterY };
+                    break;
+                }
                 continue;
             }
             if (first.NormalizedName.Length == 0) continue;
@@ -99,7 +110,7 @@ internal sealed class ThaiPricePanelScanner : IPricePanelScanner
         return rows;
     }
 
-    private List<OcrRow> Read(Bitmap image, int scale, PageSegMode mode, HashSet<OcrRow>? currencyReads = null)
+    private List<OcrRow> Read(Bitmap image, int scale, PageSegMode mode, HashSet<OcrRow>? isolatedReads = null)
     {
         using var stream = new MemoryStream();
         image.Save(stream, ImageFormat.Bmp);
@@ -120,8 +131,9 @@ internal sealed class ThaiPricePanelScanner : IPricePanelScanner
             float confidence = it.GetConfidence(line);
             bool uncertain = confidence < 50 || bounds.Left < 3 || ThaiPanel.TailUncertain(image, bounds);
             _log?.Invoke($"Thai OCR {mode} y={y} confidence={confidence:F0} uncertain={uncertain} '{raw}'");
-            if (!uncertain && currencyReads != null && ThaiPanel.NeedsCurrencyRead(row))
-                currencyReads.Add(row);
+            if (!uncertain && isolatedReads != null &&
+                (ThaiPanel.NeedsCurrencyRead(row) || ThaiPanel.NeedsSingleStackRead(row)))
+                isolatedReads.Add(row);
             rows.Add(uncertain ? row with { NormalizedName = "" } : row);
         } while (it.Next(line));
         return rows.OrderBy(r => r.CenterY).ToList();

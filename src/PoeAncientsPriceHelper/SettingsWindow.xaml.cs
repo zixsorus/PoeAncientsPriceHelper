@@ -66,6 +66,7 @@ public partial class SettingsWindow : Window
 
         AutoStartBox.IsChecked = _config.AutoStart;
         PauseWhenUnfocusedBox.IsChecked = _config.PauseWhenGameNotFocused;
+        CurrencyBox.SelectedValue = _config.DisplayCurrency.ToString();
         ShowItemNamesBox.IsChecked = _config.ShowItemNames;
         ScrollTrackingBox.IsChecked = _config.ScrollTrackingEnabled;
 
@@ -176,6 +177,14 @@ public partial class SettingsWindow : Window
     {
         if (_loading) return;
         _config.PauseWhenGameNotFocused = PauseWhenUnfocusedBox.IsChecked == true;
+        ConfigStore.Save(_config);
+    }
+
+    private void CurrencyBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || CurrencyBox.SelectedValue is not string tag ||
+            !Enum.TryParse<PriceCurrency>(tag, out var currency)) return;
+        _config.DisplayCurrency = currency;
         ConfigStore.Save(_config);
     }
 

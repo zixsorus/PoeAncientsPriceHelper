@@ -12,8 +12,8 @@ internal static class ThaiUpdates
 
     internal static string VersionLabel(string? build)
     {
-        var parts = (build ?? "").Split('+')[0].Split("-th.");
-        return parts.Length == 2 ? $"TH β{parts[1]} · v{parts[0]}" : $"TH · {parts[0]}";
+        var version = build?.Split('+')[0];
+        return string.IsNullOrWhiteSpace(version) ? "TH" : $"v{version}";
     }
 
     internal static GithubSource Source() => new(Repository, accessToken: null, prerelease: true);

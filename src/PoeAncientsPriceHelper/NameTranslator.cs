@@ -47,8 +47,13 @@ internal sealed class NameTranslator
         s = Regex.Replace(s, "([่้๊๋])ำ", "$1า");
         // The upper dot of sara am can also be read as a second tone mark.
         s = s.Replace("น้้า", "น้า");
-        // Repeated Tesseract confusions from synthetic panel scans. No partial suffix
-        // completion: all syllables must be present and the complete key must be unique.
+        // Observed OCR errors on the game panel. Match the entire label including
+        // its tier. BuildCollapsed drops aliases that would match multiple items.
+        if (s == "อักขระบ้้าค้างแข็ง") return "อักขระน้าค้างแข็ง";
+        if (s == "อักขระกำเน็ดใหม่ชั้นสูง") return "อักขระกำเนิดใหม่ชั้นสูง";
+        if (s == "อักขระปิดเป้าแห่งการคุ้มครอง") return "อักขระปัดเป่าแห่งการคุ้มครอง";
+        if (s == "อักขระแรงบันดาสใจ") return "อักขระแรงบันดาลใจ";
+        if (s == "อักขระบุ่งมั่นชั้นสูง") return "อักขระมุ่งมั่นชั้นสูง";
         // The exchange panel uses a different label from the reference catalogue.
         if (s == "อักขระวิสัยทัศน์") return "อักขระนิมิต";
         s = Regex.Replace(s, "^(ลอ|ล)ักขระ", "อักขระ");

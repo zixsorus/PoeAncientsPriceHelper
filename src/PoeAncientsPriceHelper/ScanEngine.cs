@@ -127,6 +127,7 @@ internal sealed class ScanEngine : IDisposable
         bool lastPushedVisible = false;
         bool lastPushedReading = false;
         bool lastPushedShowNames = false;
+        var lastPushedCurrency = PriceCurrency.Auto;
         // Stack memory is now per-row, held on each RowSlot (see MergeReads), so a dropped "Nx" marker
         // on one row can't bleed its multiplier onto another row of the same item.
         int topmostCounter = 0;
@@ -571,18 +572,20 @@ internal sealed class ScanEngine : IDisposable
                     // Skip the cross-thread UpdateState when nothing actually changed since the last
                     // push — the loop ticks far faster than the displayed rows move. The HUD is derived
                     // from lastRows, so it can't change without the rows changing — no extra push gate.
+                    var currency = _config.DisplayCurrency;
                     bool showNames = _config.ShowItemNames;   // live: toggling it in Settings re-pushes at once
                     if (!lastRows.SequenceEqual(lastPushedRows) || showPanel != lastPushedVisible || reading != lastPushedReading ||
-                        showNames != lastPushedShowNames)
+                        showNames != lastPushedShowNames || currency != lastPushedCurrency)
                     {
                         var hud = trackScroll
                             ? BuildDebugHud(lastRows) + $" cache={tracking.CachedRows} offset={tracking.Offset} track={tracking.Aligned}"
                             : BuildDebugHud(lastRows);
-                        PriceOverlayManager.UpdateState(lastRows, showPanel, reading, hud, showNames);
+                        PriceOverlayManager.UpdateState(lastRows, showPanel, reading, hud, showNames, currency);
                         lastPushedRows = lastRows.ToArray();
                         lastPushedVisible = showPanel;
                         lastPushedReading = reading;
                         lastPushedShowNames = showNames;
+                        lastPushedCurrency = currency;
                     }
 
                     topmostCounter++;
@@ -669,7 +672,7 @@ internal sealed class ScanEngine : IDisposable
                 {
                     if (gemEntry.HasMarketData)
                         rows.Add(new PriceRow(stableY, row.RawText, gemEntry.DivineValue, gemEntry.ExaltedValue,
-                            true, row.Multiplier, gemKey, true, MultiplierExplicit: row.MultiplierExplicit, DisplayName: gemEntry.DisplayName));
+                            true, row.Multiplier, gemKey, true, MultiplierExplicit: row.MultiplierExplicit, DisplayName: gemEntry.DisplayName, ChaosValue: gemEntry.ChaosValue));
                     else
                         rows.Add(new PriceRow(stableY, row.RawText, 0m, 0m, true, row.Multiplier, gemKey, true, MemeKind.NoInfo, row.MultiplierExplicit, gemEntry.DisplayName));
                 }
@@ -762,7 +765,7 @@ internal sealed class ScanEngine : IDisposable
             if (entry != null)
             {
                 if (entry.HasMarketData)
-                    rows.Add(new PriceRow(stableY, row.RawText, entry.DivineValue, entry.ExaltedValue, true, row.Multiplier, matchedKey, exact, MultiplierExplicit: row.MultiplierExplicit, DisplayName: entry.DisplayName));
+                    rows.Add(new PriceRow(stableY, row.RawText, entry.DivineValue, entry.ExaltedValue, true, row.Multiplier, matchedKey, exact, MultiplierExplicit: row.MultiplierExplicit, DisplayName: entry.DisplayName, ChaosValue: entry.ChaosValue));
                 else
                     // Known item (matched in poe.ninja) but no trading data — show "no info".
                     rows.Add(new PriceRow(stableY, row.RawText, 0m, 0m, true, row.Multiplier, matchedKey, true, MemeKind.NoInfo, row.MultiplierExplicit, entry.DisplayName));
@@ -985,7 +988,7 @@ internal sealed class ScanEngine : IDisposable
         {
             display.Add(s.Locked
                 ? s.LockedRow
-                : s.Latest with { CenterY = s.Y, HasPrice = false, DivineValue = 0m, ExaltedValue = 0m });
+                : s.Latest with { CenterY = s.Y, HasPrice = false, DivineValue = 0m, ExaltedValue = 0m, ChaosValue = 0m });
         }
         return display;
     }

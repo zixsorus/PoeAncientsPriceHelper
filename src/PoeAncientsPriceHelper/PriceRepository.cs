@@ -6,9 +6,9 @@ using Newtonsoft.Json.Linq;
 
 namespace PoeAncientsPriceHelper;
 
-// DivineValue  = price in divine orbs (primaryValue from API)
-// ExaltedValue = DivineValue * core.rates.exalted (computed, for display when < 1 divine)
-internal sealed record PriceEntry(decimal DivineValue, decimal ExaltedValue, bool HasMarketData = true, string DisplayName = "");
+// Keep full per-item precision until the overlay has multiplied by the stack size.
+internal sealed record PriceEntry(decimal DivineValue, decimal ExaltedValue, bool HasMarketData = true,
+    string DisplayName = "", decimal ChaosValue = 0m);
 
 // Atomic snapshot of prices + length index, published together so the scan loop can never
 // see a new _prices with a stale _keysByLength (or vice versa) during a background refresh.
@@ -169,11 +169,9 @@ internal sealed class PriceRepository : IDisposable
     // API shape (exchange/current/overview):
     //   items[]   → { id, name }             — display name lookup
     //   lines[]   → { id, primaryValue }     — price in the league's PRIMARY currency
-    //   core.primary  → "divine" | "exalted" — which currency primaryValue is denominated in
+    //   core.primary  → currency that primaryValue is denominated in
     //   core.rates    → { exalted, divine, chaos } — how many of each currency equal 1 primary
-    // The primary currency differs by league: Softcore prices in divines, Hardcore prices in
-    // exalted (divine is too valuable there). So derive both divine- and exalted-denominated
-    // values from primaryValue via the rates, rather than assuming primaryValue is divines.
+    // The primary currency can vary by league. Use the rates from the same response as the prices.
     private static Dictionary<string, PriceEntry> ParseResponse(string json)
     {
         var result = new Dictionary<string, PriceEntry>();
@@ -192,12 +190,19 @@ internal sealed class PriceRepository : IDisposable
                 }
 
             // rates[x] = how many x equal 1 unit of the primary currency. When the primary IS
-            // divine/exalted, its own rate is implicitly 1 (and absent from the rates object).
+            // that currency, its own rate is implicitly 1 (and absent from the rates object).
             var core = obj["core"];
             var primary = core?["primary"]?.Value<string>() ?? "divine";
             var rates = core?["rates"];
-            var divinePerPrimary = primary == "divine" ? 1m : rates?["divine"]?.Value<decimal>() ?? 0m;
-            var exaltedPerPrimary = primary == "exalted" ? 1m : rates?["exalted"]?.Value<decimal>() ?? 1m;
+            decimal Rate(string key)
+            {
+                if (primary == key) return 1m;
+                return rates?[key] is { Type: JTokenType.Float or JTokenType.Integer } token
+                    ? Math.Max(0m, token.Value<decimal>()) : 0m;
+            }
+            var divinePerPrimary = Rate("divine");
+            var exaltedPerPrimary = Rate("exalted");
+            var chaosPerPrimary = Rate("chaos");
 
             if (obj["lines"] is not JArray lines) return result;
             foreach (var line in lines)
@@ -217,8 +222,8 @@ internal sealed class PriceRepository : IDisposable
                 }
                 var primaryValue = primaryValueToken.Value<decimal>();
                 var divineValue = primaryValue * divinePerPrimary;
-                var exaltedValue = Math.Round(primaryValue * exaltedPerPrimary, 1);
-                result[key] = new PriceEntry(divineValue, exaltedValue, DisplayName: name);
+                result[key] = new PriceEntry(divineValue, primaryValue * exaltedPerPrimary,
+                    DisplayName: name, ChaosValue: primaryValue * chaosPerPrimary);
             }
         }
         catch (Exception ex)
@@ -239,11 +244,17 @@ internal sealed class PriceRepository : IDisposable
             var json = File.ReadAllText(fullPath);
             var overrides = JsonConvert.DeserializeObject<Dictionary<string, CustomPriceEntry>>(json);
             if (overrides is null) return;
+            // Existing custom prices have no chaos field. Recover cross rates from one
+            // unrounded quote in this league, before applying any user overrides.
+            var reference = dict.Values.FirstOrDefault(p => p.DivineValue > 0 && p.ExaltedValue > 0 && p.ChaosValue > 0);
             foreach (var (rawKey, entry) in overrides)
             {
                 var key = NameNormalizer.Normalize(rawKey);
-                if (!string.IsNullOrEmpty(key))
-                    dict[key] = new PriceEntry(entry.DivineValue, entry.ExaltedValue, DisplayName: rawKey);
+                if (string.IsNullOrEmpty(key)) continue;
+                decimal chaos = entry.ChaosValue ?? (reference is null ? 0m
+                    : entry.DivineValue > 0 ? entry.DivineValue * reference.ChaosValue / reference.DivineValue
+                    : entry.ExaltedValue * reference.ChaosValue / reference.ExaltedValue);
+                dict[key] = new PriceEntry(entry.DivineValue, entry.ExaltedValue, DisplayName: rawKey, ChaosValue: chaos);
             }
         }
         catch (Exception ex)
@@ -264,5 +275,6 @@ internal sealed class PriceRepository : IDisposable
     {
         public decimal DivineValue { get; set; }
         public decimal ExaltedValue { get; set; }
+        public decimal? ChaosValue { get; set; }
     }
 }

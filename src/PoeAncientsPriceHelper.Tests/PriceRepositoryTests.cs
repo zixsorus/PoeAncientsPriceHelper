@@ -67,9 +67,10 @@ public class PriceRepositoryTests
         var repo = new PriceRepository(http);
         await repo.InitialFetchAsync(DefaultConfig(dir.Path));
 
-        // 1.13 exalted → ExaltedValue 1.1, DivineValue 1.13*0.01481 < 1 ⇒ shown with the exalted icon.
+        // 1.13 exalted → retain 1.13 until rendering, DivineValue 1.13*0.01481 < 1 ⇒ shown with the exalted icon.
         var alch = repo.Prices["orb of alchemy"];
-        Assert.Equal(1.1m, alch.ExaltedValue);
+        Assert.Equal(1.13m, alch.ExaltedValue);
+        Assert.Equal(1.13m * 0.2785m, alch.ChaosValue);
         Assert.True(alch.DivineValue < 1m, $"expected <1 divine, got {alch.DivineValue}");
 
         // Pricey item still resolves to >=1 divine ⇒ shown with the divine icon.

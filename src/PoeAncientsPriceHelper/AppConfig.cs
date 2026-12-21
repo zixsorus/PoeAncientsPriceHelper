@@ -80,6 +80,18 @@ internal sealed class AppConfig
     // live by the scan loop. Missing in older configs: the default false (prices only, as before).
     public bool ShowItemNames { get; set; } = false;
 
+    // Keep a stable string in config.json. An unknown value must not reset the user's calibration.
+    [JsonIgnore]
+    public PriceCurrency DisplayCurrency { get; set; } = PriceCurrency.Auto;
+
+    [JsonProperty("DisplayCurrency")]
+    private string CurrencySetting
+    {
+        get => DisplayCurrency.ToString();
+        set => DisplayCurrency = Enum.TryParse<PriceCurrency>(value, true, out var currency) && Enum.IsDefined(currency)
+            ? currency : PriceCurrency.Auto;
+    }
+
     // Island Rumour helper (#36). Enabled by default; when off, the WORLD-gated auto-detect loop is
     // fully idle (no gate check, no OCR). Missing in older configs → the initializer keeps these
     // defaults (Newtonsoft only overwrites keys present in the file), exactly like AutoStart above.

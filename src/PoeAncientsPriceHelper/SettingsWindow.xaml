@@ -158,6 +158,19 @@
                       Checked="PauseWhenUnfocusedBox_Changed" Unchecked="PauseWhenUnfocusedBox_Changed"/>
             <TextBlock Foreground="#999" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"
                        Text="{DynamicResource FocusGateHelp}"/>
+            <DockPanel Margin="0,12,0,0">
+                <TextBlock Text="{DynamicResource PriceCurrencyLabel}" Width="150"
+                           Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
+                <ComboBox x:Name="CurrencyBox" SelectedValuePath="Tag" MinWidth="180"
+                          HorizontalAlignment="Left" SelectionChanged="CurrencyBox_SelectionChanged">
+                    <ComboBoxItem Tag="Auto" Content="{DynamicResource PriceCurrencyAuto}"/>
+                    <ComboBoxItem Tag="Exalted" Content="Exalted Orb"/>
+                    <ComboBoxItem Tag="Chaos" Content="Chaos Orb"/>
+                    <ComboBoxItem Tag="Divine" Content="Divine Orb"/>
+                </ComboBox>
+            </DockPanel>
+            <TextBlock Text="{DynamicResource PriceCurrencyHelp}" TextWrapping="Wrap"
+                       Foreground="#999" FontSize="12" Margin="0,4,0,0"/>
             <CheckBox x:Name="ShowItemNamesBox" Foreground="#CCC" FontSize="12" Margin="0,10,0,0"
                       Content="{DynamicResource ShowItemNames}"
                       Checked="ShowItemNamesBox_Changed" Unchecked="ShowItemNamesBox_Changed"/>

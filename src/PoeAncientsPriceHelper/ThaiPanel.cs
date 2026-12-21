@@ -44,6 +44,20 @@ internal static class ThaiPanel
             && Math.Abs(first.NormalizedName.Length - retry.NormalizedName.Length) <= 2;
     }
 
+    // A damaged 1x may be two Thai glyphs. It is only a cue to read the line
+    // again, never evidence of a quantity on its own.
+    internal static bool NeedsSingleStackRead(OcrRow row) => !row.MultiplierExplicit &&
+        (row.RawText.StartsWith("ไ% อักขระ", StringComparison.Ordinal) ||
+         row.RawText.StartsWith("า% อักขระ", StringComparison.Ordinal) ||
+         row.RawText.Equals("ไม Exalted Orb", StringComparison.OrdinalIgnoreCase));
+
+    internal static bool ConfirmSingleStack(OcrRow first, OcrRow retry, NameTranslator names)
+    {
+        if (!NeedsSingleStackRead(first) || !retry.MultiplierExplicit || retry.Multiplier != 1) return false;
+        var original = Parse(first.RawText[3..], first.CenterY);
+        return !original.MultiplierExplicit && Key(original, names) is { } key && key == Key(retry, names);
+    }
+
     // In a bilingual block the engine can switch languages midway through an
     // English currency name. Re-read just that line, never translate noise into a tier.
     internal static bool NeedsCurrencyRead(OcrRow first) => first.MultiplierExplicit &&
@@ -73,7 +87,7 @@ internal static class ThaiPanel
         }
         return new(row.CenterY, row.RawText, price.DivineValue, price.ExaltedValue, true, row.Multiplier,
             key, true, price.HasMarketData ? MemeKind.None : MemeKind.NoInfo, row.MultiplierExplicit,
-            DisplayName: price.DisplayName);
+            DisplayName: price.DisplayName, ChaosValue: price.ChaosValue);
     }
 
     // Input has dark glyphs on a light background. Check beyond the OCR box for a dropped suffix.

@@ -16,6 +16,9 @@
     <sys:String x:Key="AutoStartHelp">ต้องกำหนดพื้นที่สแกนก่อน ครั้งถัดไปที่เปิดโปรแกรม ระบบจะเริ่มสแกนและย่อหน้าต่างให้</sys:String>
     <sys:String x:Key="FocusGate">สแกนเฉพาะเมื่อใช้งานหน้าต่าง Path of Exile</sys:String>
     <sys:String x:Key="FocusGateHelp">เปิดไว้เป็นค่าเริ่มต้น เมื่อสลับไปหน้าต่างอื่นจะหยุดสแกนชั่วคราว และสแกนต่อเมื่อกลับเข้าเกม หากปิดตัวเลือกนี้ โปรแกรมจะสแกนต่อในพื้นหลังและใช้ CPU เพิ่มขึ้น</sys:String>
+    <sys:String x:Key="PriceCurrencyLabel">สกุลเงินที่แสดงราคา</sys:String>
+    <sys:String x:Key="PriceCurrencyAuto">อัตโนมัติ (Auto)</sys:String>
+    <sys:String x:Key="PriceCurrencyHelp">โหมดอัตโนมัติใช้ Exalted เมื่อราคาต่อชิ้นต่ำกว่า 1 Divine และใช้ Divine ตั้งแต่ 1 Divine ขึ้นไป เปลี่ยนแล้วมีผลทันที</sys:String>
     <sys:String x:Key="ShowItemNames">แสดงชื่อไอเทมที่จับคู่ได้ข้างราคา</sys:String>
     <sys:String x:Key="ShowItemNamesHelp">ปิดไว้เป็นค่าเริ่มต้น แสดงชื่อไอเทมที่จับคู่ได้ข้างราคาเพื่อให้สังเกตได้ทันทีหากจับคู่ผิด มีผลทันทีไม่ต้องเปิดโปรแกรมใหม่</sys:String>
     <sys:String x:Key="ScrollTracking">เลื่อนราคาตามแถวไอเทม (ทดลอง)</sys:String>

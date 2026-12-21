@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 namespace PoeAncientsPriceHelper;
 
-// DivineValue / ExaltedValue are the PER-UNIT prices; Multiplier is the stack size read from
+// DivineValue / ExaltedValue / ChaosValue are the PER-UNIT prices; Multiplier is the stack size read from
 // the "Nx" marker. The overlay shows total (unit × multiplier) with the unit price in parentheses.
 // Name is the normalized item name (used to confirm/lock a row across OCR passes).
 // ExactMatch = the name matched a price key exactly (not via prefix/fuzzy) — high confidence,
@@ -18,7 +18,7 @@ namespace PoeAncientsPriceHelper;
 //   Headhunter — OCR'd "unique belt"        → Headhunter icon + "Headhunter!".
 internal enum MemeKind { None, Mirror, Headhunter, NoInfo }
 
-internal sealed record PriceRow(int CenterY, string OcrText, decimal DivineValue, decimal ExaltedValue, bool HasPrice, int Multiplier = 1, string Name = "", bool ExactMatch = false, MemeKind Meme = MemeKind.None, bool MultiplierExplicit = false, string DisplayName = "", bool ShowUnknown = false)
+internal sealed record PriceRow(int CenterY, string OcrText, decimal DivineValue, decimal ExaltedValue, bool HasPrice, int Multiplier = 1, string Name = "", bool ExactMatch = false, MemeKind Meme = MemeKind.None, bool MultiplierExplicit = false, string DisplayName = "", bool ShowUnknown = false, decimal ChaosValue = 0m)
 {
     public bool IsRecognized => HasPrice || Meme == MemeKind.NoInfo;
 
@@ -37,6 +37,7 @@ internal sealed class PriceOverlayForm : Form
     private bool _debug;   // F3 toggles the diagnostic boxes/region/"?" text; prices show regardless
     private bool _showNames;   // draw the matched item name after each price (#76)
     private bool _lastShowNames;
+    private PriceCurrency _currency;
     // Snapshot of the last rendered state — UpdateState is called ~10x/s by the scan loop, so we skip
     // the (relatively expensive) RenderLayered pass when nothing actually changed.
     private IReadOnlyList<PriceRow> _lastRenderedRows = [];
@@ -88,10 +89,10 @@ internal sealed class PriceOverlayForm : Form
         }
     }
 
-    public void UpdateState(IReadOnlyList<PriceRow> rows, bool panelOpen, bool reading, string? debugHud, bool showNames = false)
+    public void UpdateState(IReadOnlyList<PriceRow> rows, bool panelOpen, bool reading, string? debugHud, bool showNames = false, PriceCurrency currency = PriceCurrency.Auto)
     {
         if (IsDisposed) return;
-        if (InvokeRequired) { BeginInvoke(() => UpdateState(rows, panelOpen, reading, debugHud, showNames)); return; }
+        if (InvokeRequired) { BeginInvoke(() => UpdateState(rows, panelOpen, reading, debugHud, showNames, currency)); return; }
         // A queued scan may reach the UI thread after the user pressed Esc.
         if ((panelOpen || reading) && ScanEngine.IsDismissed) return;
         _rows = rows;
@@ -105,7 +106,8 @@ internal sealed class PriceOverlayForm : Form
         bool shouldShow = _panelOpen || _reading || _debug;
         bool visibilityChanged = shouldShow != Visible;
         bool rowsChanged = !_rows.SequenceEqual(_lastRenderedRows);
-        bool stateChanged = _panelOpen != _lastPanelOpen || _reading != _lastReading || _showNames != _lastShowNames;
+        bool stateChanged = _panelOpen != _lastPanelOpen || _reading != _lastReading || _showNames != _lastShowNames || _currency != currency;
+        _currency = currency;
         bool hudChanged = _debug && _debugHud != _lastDebugHud;   // only the F3 layer draws the HUD
 
         if (visibilityChanged || rowsChanged || stateChanged || hudChanged)
@@ -241,25 +243,7 @@ internal sealed class PriceOverlayForm : Form
         int ocrLeft = _regionRect.Left + (int)(_regionRect.Width * OcrScanner.IconColumnFraction);
         int ocrRight = _regionRect.Right - (int)(_regionRect.Width * OcrScanner.RightTrimFraction);
 
-        // Identify the most valuable priced row (by total = unit × multiplier, in divine terms)
-        // so it can be highlighted. Only meaningful when more than one item is priced.
-        PriceRow? topRow = null;
-        int pricedCount = 0;
-        decimal topValue = -1m;
-        foreach (var row in _rows)
-        {
-            if (!row.HasPrice || row.Meme == MemeKind.NoInfo) continue;
-            pricedCount++;
-            // Meme rows outrank real prices: the mirror ("most expensive currency in the game")
-            // always takes the crown, with Headhunter just below it — both above any real value.
-            decimal value = row.Meme switch
-            {
-                MemeKind.Mirror => decimal.MaxValue,
-                MemeKind.Headhunter => decimal.MaxValue - 1m,
-                _ => row.DivineValue * Math.Max(1, row.Multiplier),
-            };
-            if (value > topValue) { topValue = value; topRow = row; }
-        }
+        var topRow = PriceDisplay.TopRow(_rows, _currency);
 
         foreach (var row in _rows)
         {
@@ -288,7 +272,7 @@ internal sealed class PriceOverlayForm : Form
             // Always-on layer: the price (icon + number) for any priced row, boxes or not.
             if (row.IsRecognized)
             {
-                bool isTop = pricedCount > 1 && ReferenceEquals(row, topRow);
+                bool isTop = ReferenceEquals(row, topRow);
                 DrawPrice(g, row, priceX, screenY, isTop);
             }
         }
@@ -299,8 +283,9 @@ internal sealed class PriceOverlayForm : Form
         string name = _showNames ? row.NameLabel : "";
         int nameWidth = name.Length == 0 ? 0 : NameGap + (int)Math.Ceiling(g.MeasureString(name, _nameFont).Width);
 
-        // Known item with no trading data — show "no info" instead of a price.
-        if (row.Meme == MemeKind.NoInfo)
+        // Never show a zero or a price in another currency when a selected rate is unavailable.
+        var price = PriceDisplay.For(row, _currency);
+        if (row.Meme == MemeKind.NoInfo || (row.Meme == MemeKind.None && price.Unit <= 0))
         {
             string noInfo = App.ThaiUi ? "ไม่มีข้อมูล" : "no info";
             int w = (int)Math.Ceiling(g.MeasureString(noInfo, _debugFont).Width);
@@ -335,28 +320,20 @@ internal sealed class PriceOverlayForm : Form
         }
 
         int iconY = screenY - IconSize / 2;
-        int mult = Math.Max(1, row.Multiplier);
-        // Currency choice is per-unit so single-item display is unchanged.
-        bool useDivine = row.DivineValue >= 1.0m;
-        decimal unit = useDivine ? row.DivineValue : row.ExaltedValue;
-        decimal total = unit * mult;
-        string fmt = useDivine ? "0.00" : "0.#";
-        // Always format prices with a '.' decimal separator regardless of the machine's locale —
-        // PoE prices are universally written with a dot, and it avoids "0,1"-style confusion on
-        // comma-decimal locales (e.g. pt-BR).
-        var inv = System.Globalization.CultureInfo.InvariantCulture;
-
-        // Multiple items: show total, then per-each price in parentheses.
-        string label = mult > 1
-            ? $"{total.ToString(fmt, inv)} ({unit.ToString(fmt, inv)} {(App.ThaiUi ? "ต่อชิ้น" : "each")})"
-            : total.ToString(fmt, inv);
+        string label = price.Label(App.ThaiUi);
+        var (icon, fallback) = price.Currency switch
+        {
+            PriceCurrency.Divine => (_icons.Divine, "d"),
+            PriceCurrency.Chaos => (_icons.Chaos, "c"),
+            _ => (_icons.Exalted, "ex")
+        };
 
         int priceWidth = IconSize + 2 + (int)Math.Ceiling(g.MeasureString(label, _priceFont).Width);
         DrawBackdrop(g, x, screenY, priceWidth + nameWidth);
-        DrawIcon(g, useDivine ? _icons.Divine : _icons.Exalted, useDivine ? "d" : "ex", x, iconY);
+        DrawIcon(g, icon, fallback, x, iconY);
 
         // Most valuable row → bright green; otherwise gold (divine) / white (exalted).
-        var color = highlightTop ? Color.FromArgb(80, 255, 120) : (useDivine ? Color.Gold : Color.White);
+        var color = highlightTop ? Color.FromArgb(80, 255, 120) : (price.Currency == PriceCurrency.Divine ? Color.Gold : Color.White);
         using var brush = new SolidBrush(color);
         // Vertically center the (now smaller) text against the row, not the icon top.
         int textY = screenY - _priceFont.Height / 2;
@@ -533,8 +510,8 @@ internal static class PriceOverlayManager
     public static void Hide() =>
         WithForm(f => f.Invoke(() => { if (!f.IsDisposed) f.Close(); }));
 
-    public static void UpdateState(IReadOnlyList<PriceRow> rows, bool panelOpen, bool reading, string? debugHud = null, bool showNames = false) =>
-        WithForm(f => f.UpdateState(rows, panelOpen, reading, debugHud, showNames));
+    public static void UpdateState(IReadOnlyList<PriceRow> rows, bool panelOpen, bool reading, string? debugHud = null, bool showNames = false, PriceCurrency currency = PriceCurrency.Auto) =>
+        WithForm(f => f.UpdateState(rows, panelOpen, reading, debugHud, showNames, currency));
 
     public static void ForceTopmost() => WithForm(f => f.ForceTopmost());
 

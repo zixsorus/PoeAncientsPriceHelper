@@ -20,6 +20,7 @@ public class IconCacheTests
         await cache.LoadAsync();
 
         Assert.True(cache.IsAvailable);
+        Assert.NotNull(cache.Chaos);
         Assert.NotNull(cache.Divine);
         Assert.NotNull(cache.Exalted);
         Assert.NotNull(cache.Mirror);
@@ -28,13 +29,15 @@ public class IconCacheTests
         Assert.True(File.Exists(Path.Combine(dir.Path, "exalted.png")));
         Assert.True(File.Exists(Path.Combine(dir.Path, "mirror.png")));
         Assert.True(File.Exists(Path.Combine(dir.Path, "headhunter.png")));
-        Assert.Equal(4, handler.RequestCount);
+        Assert.True(File.Exists(Path.Combine(dir.Path, "chaos.png")));
+        Assert.Equal(5, handler.RequestCount);
     }
 
     [Fact]
     public async Task LoadsFromDisk_WhenFilesExist_NoHttp()
     {
         using var dir = new TempDir();
+        File.WriteAllBytes(Path.Combine(dir.Path, "chaos.png"), FakePng);
         File.WriteAllBytes(Path.Combine(dir.Path, "divine.png"), FakePng);
         File.WriteAllBytes(Path.Combine(dir.Path, "exalted.png"), FakePng);
         File.WriteAllBytes(Path.Combine(dir.Path, "mirror.png"), FakePng);
@@ -48,6 +51,21 @@ public class IconCacheTests
 
         Assert.True(cache.IsAvailable);
         Assert.Equal(0, handler.RequestCount);
+    }
+
+    [Fact]
+    public async Task MissingChaosIconKeepsTheExistingIconsAvailableOffline()
+    {
+        using var dir = new TempDir();
+        foreach (string file in new[] { "exalted.png", "divine.png", "mirror.png", "headhunter.png" })
+            File.WriteAllBytes(Path.Combine(dir.Path, file), FakePng);
+        using var http = new HttpClient(new FailingHttpHandler());
+        using var cache = new IconCache(http, dir.Path);
+        await cache.LoadAsync();
+        Assert.True(cache.IsAvailable);
+        Assert.NotNull(cache.Divine);
+        Assert.NotNull(cache.Exalted);
+        Assert.Null(cache.Chaos);
     }
 
     [Fact]

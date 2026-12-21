@@ -57,6 +57,21 @@ public class ThaiPriceTests
     }
 
     [Theory]
+    [InlineData("Ix อักขระบุ่งมั่นชั้นสูง", "greater resolve rune")]
+    [InlineData("Ix อักขระมุ่งมั่นชั้นสูง", "greater resolve rune")]
+    [InlineData("Ix อักขระมุ่งมั่น", "resolve rune")]
+    [InlineData("Ix อักขระมุ่งมั่นชั้นต่ำ", "lesser resolve rune")]
+    [InlineData("Ix อักขระมุ่งมั่นไร้ที่ติ", "perfect resolve rune")]
+    [InlineData("Ix อักขระบุ่งมั่นชั้นสู", null)]
+    [InlineData("Ix อักขระบุ่งมั่น", null)]
+    [InlineData("Ix อักขระบุ่งมั่นชั้นต่ำ", null)]
+    [InlineData("Ix อักขระบุ่งมั่นไร้ที่ติ", null)]
+    public void ResolveRuneCorrectionRequiresTheFullObservedLabel(string input, string? expected)
+    {
+        Assert.Equal(expected, ThaiPanel.Key(ThaiPanel.Parse(input, 171), _names));
+    }
+
+    [Theory]
     [InlineData("Ix อักขระวิสัยทัศน์", "vision rune")]
     [InlineData("Ix อักขระวิสัยทัศน์ชั้นสูง", "greater vision rune")]
     public void DistinguishesMissingMarketFromUnreadableText(string label, string key)
@@ -90,6 +105,10 @@ public class ThaiPriceTests
     }
 
     [Theory]
+    [InlineData("1x อักขระบ้้าค้างแข็ง", "glacial rune")]
+    [InlineData("1x อักขระกําเน็ดใหม่ชั้นสูง", "greater rebirth rune")]
+    [InlineData("Ix อักขระปิดเป้าแห่งการคุ้มครอง", "warding rune of protection")]
+    [InlineData("Ix อักขระแรงบันดาสใจ", "inspiration rune")]
     [InlineData("อักขระช่าชองชั้นต่า", "lesser adept rune")]
     [InlineData("อักขระน้ําค้างแข็ง", "glacial rune")]
     [InlineData("อักขระน้าค้างแข็ง", "glacial rune")]
@@ -132,6 +151,26 @@ public class ThaiPriceTests
     {
         Assert.Equal(expected, ThaiPanel.ConfirmCurrency(ThaiPanel.Parse(first, 1),
             ThaiPanel.Parse(second, 1), _names));
+    }
+
+    [Theory]
+    [InlineData("ไ% อักขระกํายํา", "Ix อักขระกํายํา", true)]
+    [InlineData("า% อักขระแห่งการผลิบาน", "1x อักขระแห่งการผลิบาน", true)]
+    [InlineData("า% อักขระแรงบันดาลใจชั้นสูง", "1x อักขระแรงบันดาลใจชั้นสูง", true)]
+    [InlineData("ไม Exalted Orb", "1x Exalted Orb", true)]
+    [InlineData("ไม Exalted Orb", "2x Exalted Orb", false)]
+    [InlineData("ไม Exalted Orb", "Exalted Orb", false)]
+    [InlineData("ไม Exalted Orb", "1x Divine Orb", false)]
+    [InlineData("ไ% อักขระกํายํา", "1x อักขระกำยำชั้นสูง", false)]
+    [InlineData("า% อักขระแรงบันดาลใจชั้นสูง", "1x อักขระแรงบันดาลใจ", false)]
+    [InlineData("า% อักขระไม่รู้จัก", "1x อักขระไม่รู้จัก", false)]
+    [InlineData("า% อักขระเหล็กชั้นสู", "1x อักขระเหล็กชั้นสูง", false)]
+    [InlineData("ไ% Chaos Orb", "1x Chaos Orb", false)]
+    [InlineData("4% อักขระเหล็ก", "1x อักขระเหล็ก", false)]
+    public void DamagedStackNeedsIndependentConfirmation(string first, string retry, bool expected)
+    {
+        var original = ThaiPanel.Parse(first, 100);
+        Assert.Equal(expected, ThaiPanel.ConfirmSingleStack(original, ThaiPanel.Parse(retry, 100), _names));
     }
 
     [Fact]

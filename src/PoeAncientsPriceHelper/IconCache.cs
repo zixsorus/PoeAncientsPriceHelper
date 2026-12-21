@@ -7,6 +7,8 @@ internal sealed class IconCache : IDisposable
 {
     private const string ExaltedUrl =
         "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lBZGRNb2RUb1JhcmUiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/ad7c366789/CurrencyAddModToRare.png";
+    private const string ChaosUrl =
+        "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lSZXJvbGxSYXJlIiwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/c0ca392a78/CurrencyRerollRare.png";
     private const string DivineUrl =
         "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvQ3VycmVuY3kvQ3VycmVuY3lNb2RWYWx1ZXMiLCJzY2FsZSI6MSwicmVhbG0iOiJwb2UyIn1d/2986e220b3/CurrencyModValues.png";
     // Mirror of Kalandra — used only by the "5x random currency" easter egg.
@@ -20,6 +22,7 @@ internal sealed class IconCache : IDisposable
     private readonly string _baseDir;
 
     public bool IsAvailable { get; private set; }
+    public Bitmap? Chaos { get; private set; }
     public Bitmap? Divine { get; private set; }
     public Bitmap? Exalted { get; private set; }
     public Bitmap? Mirror { get; private set; }
@@ -60,6 +63,18 @@ internal sealed class IconCache : IDisposable
             Console.Error.WriteLine($"[IconCache] failed to load icons: {ex.Message}");
             IsAvailable = false;
         }
+
+        // A missing Chaos icon should not disable the other currencies.
+        try
+        {
+            var chaosPath = Path.Combine(_baseDir, "chaos.png");
+            if (!File.Exists(chaosPath)) await DownloadAsync(ChaosUrl, chaosPath);
+            Chaos = new Bitmap(chaosPath);
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"[IconCache] using c for Chaos: {ex.Message}");
+        }
     }
 
     private async Task DownloadAsync(string url, string destPath)
@@ -70,10 +85,12 @@ internal sealed class IconCache : IDisposable
 
     public void Dispose()
     {
+        Chaos?.Dispose();
         Divine?.Dispose();
         Exalted?.Dispose();
         Mirror?.Dispose();
         Headhunter?.Dispose();
+        Chaos = null;
         Divine = null;
         Exalted = null;
         Mirror = null;

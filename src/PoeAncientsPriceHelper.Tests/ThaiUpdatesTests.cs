@@ -17,8 +17,10 @@ public class ThaiUpdatesTests
     };
 
     [Theory]
-    [InlineData("3.16.0-th.2+abcdef", "TH β2 · v3.16.0")]
-    [InlineData("3.17.1-th.10", "TH β10 · v3.17.1")]
+    [InlineData("3.17.0-th.2+abcdef", "v3.17.0-th.2")]
+    [InlineData("3.17.0-th.2", "v3.17.0-th.2")]
+    [InlineData("3.17.1-th.10", "v3.17.1-th.10")]
+    [InlineData("", "TH")]
     public void LabelFollowsPackagedBuild(string version, string expected)
     {
         Assert.Equal(expected, ThaiUpdates.VersionLabel(version));
