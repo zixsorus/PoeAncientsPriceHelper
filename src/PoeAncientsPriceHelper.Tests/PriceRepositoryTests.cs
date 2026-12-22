@@ -120,6 +120,40 @@ public class PriceRepositoryTests
         Assert.True(repo.Prices.ContainsKey("chilling flux"));
     }
 
+    private sealed class RitualHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var json = request.RequestUri!.Query.EndsWith("&type=Ritual") ? """
+                {
+                  "items": [{"id":"voranas-saga","name":"Vorana's Saga"},{"id":"other","name":"Unrelated Omen"}],
+                  "lines": [{"id":"voranas-saga","primaryValue":0.06},{"id":"other","primaryValue":3}],
+                  "core": {"primary":"divine","rates":{"exalted":300,"chaos":25}}
+                }
+                """ : "{}";
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json) });
+        }
+    }
+
+    [Fact]
+    public async Task ThaiVoranaReward_UsesRitualRatesWithoutAddingUnrelatedOmens()
+    {
+        using var http = new HttpClient(new RitualHandler());
+        using var dir = new TempDir();
+        using var repo = new PriceRepository(http);
+        await repo.InitialFetchAsync(DefaultConfig(dir.Path));
+
+        var row = ThaiPanel.Parse("1x มหากาพย์ของวอราน่า", 44);
+        var price = ThaiPanel.Price(row, NameTranslator.ForLanguage("th"), repo.Prices);
+        Assert.True(price.HasPrice);
+        Assert.Equal(MemeKind.None, price.Meme);
+        Assert.Equal("Vorana's Saga", price.DisplayName);
+        Assert.Equal(0.06m, price.DivineValue);
+        Assert.Equal(18m, price.ExaltedValue);
+        Assert.Equal(1.5m, price.ChaosValue);
+        Assert.Single(repo.Prices);
+    }
+
     // The league name (e.g. the "HC Conquerors of Wraeclast" Hardcore variant) is used verbatim — URL-escaped —
     // as poe.ninja's API league param, and slugged into the Referer.
     [Theory]

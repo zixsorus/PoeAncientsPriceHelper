@@ -56,11 +56,9 @@ internal sealed class PriceRepository : IDisposable
     // whether any prices were ever loaded). Not raised on shutdown cancellation. Fires off the UI thread.
     public event Action? FetchFailed;
 
-    // Only the 5 exchange categories whose items actually appear as Verisium Remnant rewards.
-    // Other poe.ninja categories (Essences, SoulCores, Idols, Omens, Catalysts, etc.) belong to
-    // different game mechanics and never show up in the remnant panel — fetching them only wastes
-    // bandwidth and risks false fuzzy matches.
-    private static readonly string[] ExchangeTypes = ["Currency", "Runes", "Expedition", "Verisium", "UncutGems"];
+    // poe.ninja lists Saga rewards (e.g. Vorana's Saga) under Omens, API type Ritual.
+    // Only include Sagas from that feed so unrelated Omens cannot become fuzzy matches.
+    private static readonly string[] ExchangeTypes = ["Currency", "Runes", "Expedition", "Verisium", "UncutGems", "Ritual"];
 
     public PriceRepository(HttpClient http) => _http = http;
 
@@ -146,7 +144,7 @@ internal sealed class PriceRepository : IDisposable
     private async Task<Dictionary<string, PriceEntry>> FetchTypeAsync(string league, string type, CancellationToken ct)
     {
         var slug = league.Replace(" ", "").ToLowerInvariant();
-        var typeSlug = type.ToLowerInvariant();
+        var typeSlug = type == "Ritual" ? "omens" : type.ToLowerInvariant();
         var url = $"https://poe.ninja/poe2/api/economy/exchange/current/overview?league={Uri.EscapeDataString(league)}&type={type}";
 
         var req = new HttpRequestMessage(HttpMethod.Get, url);
@@ -163,7 +161,7 @@ internal sealed class PriceRepository : IDisposable
         }
 
         var json = await resp.Content.ReadAsStringAsync(ct);
-        return ParseResponse(json);
+        return ParseResponse(json, sagasOnly: type == "Ritual");
     }
 
     // API shape (exchange/current/overview):
@@ -172,7 +170,7 @@ internal sealed class PriceRepository : IDisposable
     //   core.primary  → currency that primaryValue is denominated in
     //   core.rates    → { exalted, divine, chaos } — how many of each currency equal 1 primary
     // The primary currency can vary by league. Use the rates from the same response as the prices.
-    private static Dictionary<string, PriceEntry> ParseResponse(string json)
+    private static Dictionary<string, PriceEntry> ParseResponse(string json, bool sagasOnly)
     {
         var result = new Dictionary<string, PriceEntry>();
         try
@@ -186,7 +184,9 @@ internal sealed class PriceRepository : IDisposable
                 {
                     var id = item["id"]?.Value<string>();
                     var name = item["name"]?.Value<string>();
-                    if (id is not null && name is not null) nameMap[id] = name;
+                    if (id is null || name is null) continue;
+                    if (sagasOnly && !name.EndsWith("'s Saga", StringComparison.OrdinalIgnoreCase)) continue;
+                    nameMap[id] = name;
                 }
 
             // rates[x] = how many x equal 1 unit of the primary currency. When the primary IS
