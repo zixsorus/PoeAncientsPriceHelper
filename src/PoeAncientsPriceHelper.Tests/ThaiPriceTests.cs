@@ -12,6 +12,7 @@ public class ThaiPriceTests
         ["greater chaos orb"] = new(2, 20),
         ["perfect chaos orb"] = new(3, 30),
         ["iron rune"] = new(4, 40),
+        ["runic alloy"] = new(7, 70),
         ["uncut skill gem level 19"] = new(5, 50),
         ["thaumaturgic flux level 11"] = new(6, 60)
     };
@@ -22,6 +23,8 @@ public class ThaiPriceTests
     [InlineData("1xChaos Orb", 1)]
     [InlineData("3% Chaos Orb ชั้นสูง", 6)]
     [InlineData("4% อักขระเหล็ก", 16)]
+    [InlineData("2%โลหะเจืออักขระ", 14)]
+    [InlineData("4%อักขระเหล็ก", 16)]
     [InlineData("อัก ขระ เหล็ก", 4)]
     [InlineData("หินสกิลหยาบ (เลเวล 19)", 5)]
     [InlineData("มนต์มณีไหลเวียน (เลเวล 11)", 6)]
@@ -42,6 +45,9 @@ public class ThaiPriceTests
     [InlineData("3x Chaos Orb x4")]
     [InlineData("0x Chaos Orb")]
     [InlineData("2%Chaos Orb")]
+    [InlineData("2%โลหะเจืออักขร")]
+    [InlineData("0%โลหะเจืออักขระ")]
+    [InlineData("2%โลหะเจืออักขระ x3")]
     [InlineData("Chaos Orb 2%")]
     [InlineData("อักขระเหลก")]
     [InlineData("หินสกิลหยาบ")]
@@ -117,6 +123,8 @@ public class ThaiPriceTests
     [InlineData("อักขระเหล็กชั้นตํา", "lesser iron rune")]
     [InlineData("ลักขระเหล็ก", "iron rune")]
     [InlineData("ลอักขระเหล็ก", "iron rune")]
+    [InlineData("Ix ไสพะปรับตัว", "adaptive alloy")]
+    [InlineData("Ix ไลหะปรับตัว", "adaptive alloy")]
     [InlineData("Chaos Orb ไร้ที่ดิ", "perfect chaos orb")]
     public void ObservedVariantsAreCollisionChecked(string text, string expected)
     {
@@ -157,6 +165,13 @@ public class ThaiPriceTests
     [InlineData("ไ% อักขระกํายํา", "Ix อักขระกํายํา", true)]
     [InlineData("า% อักขระแห่งการผลิบาน", "1x อักขระแห่งการผลิบาน", true)]
     [InlineData("า% อักขระแรงบันดาลใจชั้นสูง", "1x อักขระแรงบันดาลใจชั้นสูง", true)]
+    [InlineData(@"\x ไลหะปรับตัว", "Ix ไลหะปรับตัว", true)]
+    [InlineData(@"\x ไลหะปรับตัว", "Ix โลหะคุ้มครอง", false)]
+    [InlineData(@"\x ไลหะปรับตัว", "2x โลหะปรับตัว", false)]
+    [InlineData("า% โลหะปรับตัว", "1x โลหะปรับตัว", true)]
+    [InlineData("า% โลหะปรับตัว", "2x โลหะปรับตัว", false)]
+    [InlineData("า% โลหะปรับตัว", "โลหะปรับตัว", false)]
+    [InlineData("า% โลหะปรับตัว", "1x โลหะว่องไว", false)]
     [InlineData("ไม Exalted Orb", "1x Exalted Orb", true)]
     [InlineData("ไม Exalted Orb", "2x Exalted Orb", false)]
     [InlineData("ไม Exalted Orb", "Exalted Orb", false)]

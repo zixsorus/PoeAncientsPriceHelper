@@ -80,8 +80,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="tessdata/*" Exclude="tessdata/*.partial" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <PackageReference Include="Tesseract" Version="5.2.0" />
+    <Content Include="openthai/openthai-*" Exclude="openthai/*.partial" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.24.4" GeneratePathProperty="true" />
+    <Content Include="$(PkgMicrosoft_ML_OnnxRuntime)\LICENSE;$(PkgMicrosoft_ML_OnnxRuntime)\ThirdPartyNotices.txt"
+             Link="docs\onnxruntime\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Velopack" Version="1.2.0" />
     <PackageReference Include="WPF-UI" Version="4.3.0" />
     <PackageReference Include="SharpHook" Version="7.1.2" />

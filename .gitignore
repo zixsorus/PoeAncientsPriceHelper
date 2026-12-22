@@ -37,3 +37,4 @@ CLAUDE.md
 
 # Verified local OCR models from tools/Get-ThaiModels.ps1
 /src/PoeAncientsPriceHelper/tessdata/
+/src/PoeAncientsPriceHelper/openthai/

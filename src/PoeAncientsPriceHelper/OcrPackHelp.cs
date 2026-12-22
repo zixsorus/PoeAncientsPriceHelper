@@ -8,7 +8,7 @@ internal static class OcrPackHelp
     // region; anything unknown gets the English pack, the app's default recognizer.
     public static string? PackTag(string? gameLanguage) => OcrScanner.OcrLanguageTag(gameLanguage) switch
     {
-        "th" => null, // Thai price scanning uses bundled Tesseract, not a Windows language pack.
+        "th" => null, // Thai price scanning uses bundled OpenThai, not a Windows language pack.
         "de" => "de-DE",
         "es" => "es-ES",
         "fr" => "fr-FR",

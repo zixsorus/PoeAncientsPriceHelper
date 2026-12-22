@@ -54,6 +54,7 @@ internal sealed class NameTranslator
         if (s == "อักขระปิดเป้าแห่งการคุ้มครอง") return "อักขระปัดเป่าแห่งการคุ้มครอง";
         if (s == "อักขระแรงบันดาสใจ") return "อักขระแรงบันดาลใจ";
         if (s == "อักขระบุ่งมั่นชั้นสูง") return "อักขระมุ่งมั่นชั้นสูง";
+        if (s is "ไสพะปรับตัว" or "ไลหะปรับตัว") return "โลหะปรับตัว";
         // The exchange panel uses a different label from the reference catalogue.
         if (s == "อักขระวิสัยทัศน์") return "อักขระนิมิต";
         s = Regex.Replace(s, "^(ลอ|ล)ักขระ", "อักขระ");

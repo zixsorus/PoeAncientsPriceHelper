@@ -10,6 +10,8 @@
 
 ## มีอะไรใหม่ใน v3.18.0-th.1
 
+- **เปลี่ยนมาใช้ OpenThai 2.2 OCR Text** อ่านชื่อไทยและอังกฤษในแผงเดียวกันบนเครื่องของคุณ หากแถวไหนอ่านไม่ชัด โปรแกรมจะปรับภาพแล้วอ่านซ้ำเฉพาะแถวนั้น
+- **เพิ่มข้อมูลราคากลุ่มมหากาพย์** เช่น มหากาพย์ของวอราน่า (Vorana's Saga) เมื่อมีข้อมูลของลีกที่เลือก
 - **สแกนอัตโนมัติหลังเลือกพื้นที่** ยกเลิกปุ่มเริ่มและหยุดสแกน รวมถึงปุ่มลัด F5 หน้าหลักแสดงสถานะการสแกนแทน
 - **พักขณะตีกรอบ** เมื่อยืนยันกรอบใหม่ ป้ายราคาจะย้ายตามทันที ตามค่าเริ่มต้นโปรแกรมจะพักเมื่อย่อเกมหรือสลับหน้าต่าง และสแกนต่อเมื่อกลับเข้าเกม
 - ดูสาเหตุที่โปรแกรมพักการสแกนได้ในไฟล์ `activity.log` และดูคำแนะนำเมื่อตัวอ่าน OCR ไม่พร้อมใช้งาน
@@ -103,7 +105,7 @@
 
 ### อ่านภาษาไทยไม่ได้ หรือจับคู่ผิดแถว
 
-ตรวจ **ภาษาเกม** ก่อน แล้วกด **F4** ตีกรอบใหม่ให้เห็นชื่อและจำนวนครบ หากเปิดตัวอ่านไทยไม่ได้ ให้ตรวจว่าโฟลเดอร์ `tessdata`, `locales` และ `x64` อยู่ครบข้างตัวโปรแกรมจริง (ใน `current` สำหรับ Portable) และตรวจ Microsoft Visual C++ Runtime x64
+ตรวจ **ภาษาเกม** ก่อน แล้วกด **F4** ตีกรอบใหม่ให้เห็นชื่อและจำนวนครบ หากเปิดตัวอ่านไทยไม่ได้ ให้ตรวจว่าโฟลเดอร์ `openthai`, `locales` และไฟล์ `onnxruntime.dll` อยู่ครบข้างตัวโปรแกรมจริง (ใน `current` สำหรับ Portable) และตรวจ Microsoft Visual C++ Runtime x64
 
 หากผิดเฉพาะบางชื่อ ให้เปิดตัวเลือกแสดงชื่อข้างราคาแล้วเทียบกับชื่อในเกม เก็บภาพเฉพาะแผงไว้ [แจ้งปัญหา](#contribute) เพื่อให้ผู้พัฒนาตรวจได้ว่าโปรแกรมอ่านผิดหรือข้อมูลชื่อยังไม่ครบ
 
@@ -191,7 +193,7 @@ dotnet publish src/PoeAncientsPriceHelper -c Release -r win-x64 --self-contained
 ### เทคโนโลยีที่ใช้
 
 - **.NET 10** (`net10.0-windows10.0.19041.0`) ใช้ WPF สำหรับหน้าต่างตั้งค่า และ WinForms สำหรับป้ายราคา
-- **Windows.Media.Ocr** ผ่าน WinRT สำหรับการอ่านแบบต้นฉบับ ส่วนโหมดไทยใช้ **Tesseract** กับโมเดลไทยและอังกฤษเพื่ออ่านข้อความในเครื่อง
+- **Windows.Media.Ocr** ผ่าน WinRT สำหรับการอ่านแบบต้นฉบับ ส่วนแผงแลกของภาษาไทยใช้ **OpenThai 2.2 OCR Text** อ่านทีละแถวในเครื่อง เมื่อไม่มั่นใจจะปรับภาพแล้วอ่านซ้ำเฉพาะแถวนั้น
 - **Windows Graphics Capture** ผ่าน Vortice.Direct3D11 และ WinRT สำหรับจับภาพ
 - **poe.ninja** สำหรับข้อมูลราคา เรียกข้อมูลหลายชุดพร้อมกันผ่าน HTTP/2
 - **SharpHook** สำหรับปุ่มลัด **WPF UI** สำหรับส่วนติดต่อผู้ใช้ และ **Velopack** สำหรับชุดติดตั้งและการอัปเดต
@@ -208,7 +210,7 @@ dotnet publish src/PoeAncientsPriceHelper -c Release -r win-x64 --self-contained
 
 - [Velopack](https://github.com/velopack/velopack) © Caelan Sayler / Velopack Ltd. ใช้ [สัญญาอนุญาต MIT](https://github.com/velopack/velopack/blob/develop/LICENSE)
 - [WPF UI โดย lepoco](https://github.com/lepoco/wpfui), [SharpHook](https://github.com/TolikPylypchuk/SharpHook), [Vortice.Windows](https://github.com/amerkoleci/Vortice.Windows) และ [Newtonsoft.Json](https://github.com/JamesNK/Newtonsoft.Json) ใช้สัญญาอนุญาต MIT
-- [Tesseract .NET โดย Charles Weld](https://github.com/charlesw/tesseract), [Tesseract OCR](https://github.com/tesseract-ocr/tesseract) และ [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast/tree/87416418657359cb625c412a48b6e1d6d41c29bd) ใช้สัญญาอนุญาต Apache 2.0 ดูรายละเอียดใน `tessdata/LICENSE` ของชุดโปรแกรม และดู [สัญญาอนุญาต Leptonica](src/PoeAncientsPriceHelper/docs/leptonica-license.txt)
+- [OpenThai 2.2 OCR Text ของ iApp](https://huggingface.co/iapp/OpenThai2.2-OCR-Text-20261127) ใช้ตัวอ่านบรรทัดและชุดตัวอักษรภายใต้ Apache 2.0 ดู `openthai/openthai-NOTICE` และ `docs/openthai-license.txt` ในชุดโปรแกรม ส่วน [ONNX Runtime](https://onnxruntime.ai/) ใช้สัญญาอนุญาต MIT ดู `docs/onnxruntime/`
 - ข้อมูลราคาจาก API ที่ไม่เป็นทางการของ [poe.ninja](https://poe.ninja/poe2) และชื่อไอเทมไทยอ้างอิงจาก [PoE2DB](https://poe2db.tw/th/)
 
 ### สนับสนุนโครงการ

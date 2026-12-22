@@ -13,11 +13,11 @@ public class ThaiScannerTests
     }
 
     [Fact]
-    public void BrokenModelIsRejectedBeforeBilingualEngineCanSilentlyFallBack()
+    public void BrokenOpenThaiModelIsRejected()
     {
         using var dir = new TempDir();
-        File.WriteAllText(Path.Combine(dir.Path, "tha.traineddata"), "corrupt");
-        File.Copy(Path.Combine(ThaiPricePanelScanner.Models, "eng.traineddata"), Path.Combine(dir.Path, "eng.traineddata"));
+        File.WriteAllText(Path.Combine(dir.Path, "openthai-rec.onnx"), "corrupt");
+        File.Copy(Path.Combine(ThaiPricePanelScanner.Models, "openthai-rec_dict.txt"), Path.Combine(dir.Path, "openthai-rec_dict.txt"));
         Assert.Throws<InvalidDataException>(() => new ThaiPricePanelScanner(dir.Path));
     }
 

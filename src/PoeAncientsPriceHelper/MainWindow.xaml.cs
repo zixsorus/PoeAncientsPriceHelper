@@ -510,7 +510,7 @@ public partial class MainWindow : Window
 
     private bool IsRussianClient => _config.GameLanguage is "ru" or "ru-RU";
 
-    // The Thai price panel uses bundled Tesseract. Other clients need Windows OCR.
+    // The Thai price panel uses bundled OpenThai. Other clients need Windows OCR.
     private bool IsOcrReady()
     {
         if (PricePanelScanner.IsThai(_config.GameLanguage))

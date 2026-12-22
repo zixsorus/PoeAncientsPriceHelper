@@ -9,7 +9,7 @@ namespace PoeAncientsPriceHelper;
 // scrollbar and game scenery. Keep y unchanged for the price overlay.
 internal static class ThaiPaperPanel
 {
-    internal static Bitmap? Prepare(Bitmap frame, Action<string>? log = null)
+    internal static Bitmap? Prepare(Bitmap frame, Action<string>? log = null, List<Rectangle>? labels = null)
     {
         int w = frame.Width, h = frame.Height;
         if (w < 64 || h < 16) return null;
@@ -85,11 +85,27 @@ internal static class ThaiPaperPanel
                     if (last-x > Math.Max(14, height/2)) break;
                 }
                 log?.Invoke($"Paper {left}..{right} strip {top}..{y} text {last}");
+                int firstInk = y, finalInk = top, end = last;
                 for (int j = top+pad; j < y-pad; j++)
                 for (int x = Math.Max(left, last-3); x < right; x++)
                 {
                     int v = Math.Clamp((pixels[j*w+x]-85)*3+130, 0, 255);
+                    if (v < 130)
+                    {
+                        firstInk = Math.Min(firstInk, j);
+                        finalInk = Math.Max(finalInk, j);
+                        end = Math.Max(end, x);
+                    }
                     if (v != 255) result.SetPixel(x-left,j,Color.FromArgb(v,v,v));
+                }
+                if (labels != null && finalInk - firstInk + 1 >= 5)
+                {
+                    // Two-line rewards have the icons above the label. Retain the
+                    // text baseline instead of centering its price on the icons.
+                    int glyphHeight = finalInk - firstInk + 1;
+                    int labelTop = Math.Max(top + pad, firstInk - glyphHeight / 2);
+                    var box = Rectangle.FromLTRB(Math.Max(0, last - left - 5), labelTop, width, y - pad);
+                    labels.Add(last - left < 3 || right - end < 4 ? box with { Width = 0 } : box);
                 }
             }
             top = y+1;

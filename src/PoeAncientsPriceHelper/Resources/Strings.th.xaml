@@ -92,7 +92,7 @@
     <sys:String x:Key="OverlayConfirm">กด Enter เพื่อยืนยัน หรือลากใหม่</sys:String>
     <sys:String x:Key="OverlayTitle">PoeAncientsPriceHelper - เลือกพื้นที่สแกน</sys:String>
     <sys:String x:Key="AudioFilter">ไฟล์เสียง (*.wav;*.mp3;*.wma)|*.wav;*.mp3;*.wma|ทุกไฟล์ (*.*)|*.*</sys:String>
-    <sys:String x:Key="ThaiOcrMissing">ยังไม่มีตัวอ่านภาษาไทยที่พร้อมใช้งาน กรุณาแตก ZIP ทั้งชุด รวมโฟลเดอร์ tessdata กับ x64 และตรวจสอบ Microsoft Visual C++ x64</sys:String>
+    <sys:String x:Key="ThaiOcrMissing">ยังไม่มีตัวอ่านภาษาไทยที่พร้อมใช้งาน กรุณาแตก ZIP ทั้งชุด รวมโฟลเดอร์ openthai และ locales พร้อมไฟล์ onnxruntime.dll และตรวจสอบ Microsoft Visual C++ x64</sys:String>
     <sys:String x:Key="UpdateReady">อัปเดตเป็น v{0} พร้อมแล้ว คลิกเพื่อติดตั้งและเปิดใหม่</sys:String>
     <sys:String x:Key="ScanActive">กำลังสแกน เปิดแผงแลกของในเกมเพื่อดูราคา</sys:String>
     <sys:String x:Key="ScanStarting">กำลังเริ่มสแกน…</sys:String>

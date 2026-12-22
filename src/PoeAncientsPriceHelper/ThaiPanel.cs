@@ -6,13 +6,15 @@ namespace PoeAncientsPriceHelper;
 // Never let an unknown or truncated row reach the English prefix/fuzzy matcher.
 internal static class ThaiPanel
 {
-    private static readonly Regex Count = new(@"^(?<n>[1-9][0-9]{0,2})\s*(?:[x×]|%(?=\s))\s*|\s+[x×]\s*(?<n>[1-9][0-9]{0,2})$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    // Thai OCR can join a misread stack marker to the name ("2%โลหะเจืออักขระ").
+    // Keep the space requirement for other scripts. Key still checks the whole item name.
+    private static readonly Regex Count = new(@"^(?<n>[1-9][0-9]{0,2})\s*(?:[x×]|%(?=[\sก-ฮเ-ไ]))\s*|\s+[x×]\s*(?<n>[1-9][0-9]{0,2})$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex Level = new(@"^(?<item>.+?)\s*(?:ระดับ|เลเวล|level|lvl)\s*(?<n>[1-9][0-9]?)$", RegexOptions.Compiled);
 
     internal static OcrRow Parse(string raw, int centerY)
     {
         var text = raw.Trim().Replace("\u200b", "").Replace("\u0e4d\u0e32", "\u0e33");
-        // On the light game panel Tesseract frequently reads the single stack
+        // On the light game panel OCR may read the single stack
         // marker as "Ix". Only correct an isolated marker at the start of a row.
         text = Regex.Replace(text, @"^[Ii][xX×](?=\s)", "1x");
         var marker = Count.Match(text);
@@ -49,6 +51,8 @@ internal static class ThaiPanel
     internal static bool NeedsSingleStackRead(OcrRow row) => !row.MultiplierExplicit &&
         (row.RawText.StartsWith("ไ% อักขระ", StringComparison.Ordinal) ||
          row.RawText.StartsWith("า% อักขระ", StringComparison.Ordinal) ||
+         row.RawText.StartsWith("า% โลหะ", StringComparison.Ordinal) ||
+         row.RawText.Equals(@"\x ไลหะปรับตัว", StringComparison.Ordinal) ||
          row.RawText.Equals("ไม Exalted Orb", StringComparison.OrdinalIgnoreCase));
 
     internal static bool ConfirmSingleStack(OcrRow first, OcrRow retry, NameTranslator names)

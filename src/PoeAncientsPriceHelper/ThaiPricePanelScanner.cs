@@ -1,6 +1,6 @@
 using System.Drawing;
-using ImageFormat = System.Drawing.Imaging.ImageFormat;
-using Tesseract;
+using System.Drawing.Imaging;
+using System.Runtime.InteropServices;
 
 namespace PoeAncientsPriceHelper;
 
@@ -22,122 +22,110 @@ internal static class PricePanelScanner
 // Kept alive for the whole scan session. No subprocess, network calls, or frame files.
 internal sealed class ThaiPricePanelScanner : IPricePanelScanner
 {
-    internal static string Models => Path.Combine(AppContext.BaseDirectory, "tessdata");
-    private readonly TesseractEngine _engine;
+    internal static string Models => Path.Combine(AppContext.BaseDirectory, "openthai");
+    private readonly OpenThaiRecognizer _reader;
     private readonly NameTranslator _names;
     private readonly Action<string>? _log;
 
     public ThaiPricePanelScanner(string models, Action<string>? log = null, NameTranslator? names = null)
     {
-        // The native engine can silently load only one of the two requested languages.
-        // Verify both pinned model files before loading it.
-        void Verify(string file, string hash)
-        {
-            using var stream = File.OpenRead(Path.Combine(models, file));
-            if (Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream)) != hash)
-                throw new InvalidDataException("Unexpected OCR model: " + file);
-        }
-        Verify("tha.traineddata", "294227CC2D1292B0ACB28D61D4115C88252B96D466CA90B417CF4CF0C67BF07C");
-        Verify("eng.traineddata", "7D4322BD2A7749724879683FC3912CB542F19906C83BCC1A52132556427170B2");
         _names = names ?? NameTranslator.ForLanguage("th");
-        _engine = new TesseractEngine(models, "tha+eng", EngineMode.LstmOnly);
+        _reader = new OpenThaiRecognizer(models);
         _log = log;
     }
 
     public IReadOnlyList<OcrRow> Scan(Bitmap regionBitmap)
     {
-        using var paper = ThaiPaperPanel.Prepare(regionBitmap, _log);
-        if (paper != null) return Recognize(paper);
+        var labels = new List<Rectangle>();
+        using var paper = ThaiPaperPanel.Prepare(regionBitmap, _log, labels);
+        if (paper != null) return Recognize(paper, labels, requireCount: true);
 
+        // Light text on a dark background has no paper separators.
         int left = Math.Max(1, (int)(regionBitmap.Width * OcrScanner.IconColumnFraction));
         int width = regionBitmap.Width - left - (int)(regionBitmap.Width * OcrScanner.RightTrimFraction);
         if (width < 8 || regionBitmap.Height < 8) return [];
         using var crop = OcrScanner.CropBitmap(regionBitmap, left, 0, width, regionBitmap.Height);
         using var inverted = OcrScanner.Preprocess(crop);
-        return Recognize(inverted);
+        return Recognize(inverted, DarkLabels(inverted), requireCount: false);
     }
 
-    private List<OcrRow> Recognize(Bitmap inverted)
+    private List<OcrRow> Recognize(Bitmap image, IEnumerable<Rectangle> labels, bool requireCount)
     {
-        int width = inverted.Width;
-        int scale = Math.Clamp(2400 / Math.Max(width, inverted.Height), 1, 2);
-        using var image = OcrScanner.Upscale(inverted, scale);
-        var isolatedReads = new HashSet<OcrRow>();
-        var rows = Read(image, scale, PageSegMode.SingleBlock, isolatedReads);
-        if (scale == 1) return rows;
-        for (int i = 0; i < rows.Count; i++)
+        var rows = new List<OcrRow>();
+        foreach (var box in labels)
         {
-            var first = rows[i];
-            if (ThaiPanel.Key(first, _names) != null) continue;
-            if (isolatedReads.Contains(first))
+            if (box.Width == 0)
             {
-                // Bound the first/last row too: an empty page can extend far below the label.
-                bool checkStack = ThaiPanel.NeedsSingleStackRead(first);
-                int radius = Math.Min(checkStack ? 20 : 32, Math.Min(
-                    i == 0 ? 32 : (first.CenterY - rows[i-1].CenterY) / 2,
-                    i == rows.Count-1 ? 32 : (rows[i+1].CenterY - first.CenterY) / 2));
-                if (radius < 8) continue;
-                int y0 = Math.Max(0, first.CenterY - radius);
-                int y1 = Math.Min(inverted.Height, first.CenterY + radius);
-                using var band = OcrScanner.CropBitmap(inverted, 0, y0, width, y1 - y0);
-                // A different scale helps distinguish the marker from Thai glyphs.
-                // Only the damaged-stack path needs a second scale.
-                ReadOnlySpan<int> scales = checkStack ? [1, 4] : [scale];
-                foreach (int factor in scales)
-                {
-                    using var line = factor == 1 ? null : OcrScanner.Upscale(band, factor);
-                    var retry = Read(line ?? band, factor, PageSegMode.SingleLine);
-                    if (retry.Count != 1 || Math.Abs(retry[0].CenterY + y0 - first.CenterY) > 4) continue;
-                    bool confirmed = checkStack
-                        ? ThaiPanel.ConfirmSingleStack(first, retry[0], _names)
-                        : ThaiPanel.ConfirmCurrency(first, retry[0], _names);
-                    if (!confirmed) continue;
-                    rows[i] = retry[0] with { CenterY = first.CenterY };
-                    break;
-                }
+                // A clipped label still needs a placeholder at the correct height.
+                rows.Add(new OcrRow("", "", box.Top + box.Height / 2));
                 continue;
             }
-            if (first.NormalizedName.Length == 0) continue;
-            int top = i == 0 ? 0 : (rows[i-1].CenterY + first.CenterY) / 2;
-            int bottom = i == rows.Count-1 ? inverted.Height : (rows[i+1].CenterY + first.CenterY) / 2;
-            if (bottom - top is < 12 or > 100) continue;
-            using var strip = OcrScanner.CropBitmap(inverted, 0, top, width, bottom - top);
-            var second = Read(strip, 1, PageSegMode.SingleLine);
-            if (second.Count == 1 && Math.Abs(second[0].CenterY + top - first.CenterY) <= 4
-                && ThaiPanel.ConsistentRetry(first, second[0]) && ThaiPanel.Key(second[0], _names) != null)
-                rows[i] = second[0] with { CenterY = first.CenterY };
+            var (first, score) = _reader.Read(image, box, retry: false);
+            _log?.Invoke($"OpenThai y={first.CenterY} confidence={score:P1} '{first.RawText}'");
+            var key = ThaiPanel.Key(first, _names);
+            if (score >= 0.90f && (!requireCount || first.MultiplierExplicit) && key != null)
+            {
+                rows.Add(first);
+                continue;
+            }
+
+            var (second, secondScore) = _reader.Read(image, box, retry: true);
+            _log?.Invoke($"OpenThai retry y={second.CenterY} confidence={secondScore:P1} '{second.RawText}'");
+            bool accept = secondScore >= 0.90f && (!requireCount || second.MultiplierExplicit)
+                && ThaiPanel.Key(second, _names) is { } secondKey
+                && (key != null
+                    ? key == secondKey && first.MultiplierExplicit == second.MultiplierExplicit
+                        && first.Multiplier == second.Multiplier
+                    : ThaiPanel.ConfirmSingleStack(first, second, _names)
+                        || ThaiPanel.ConfirmCurrency(first, second, _names)
+                        || ThaiPanel.ConsistentRetry(first, second));
+            rows.Add(accept ? second : first with { NormalizedName = "" });
         }
         return rows;
     }
 
-    private List<OcrRow> Read(Bitmap image, int scale, PageSegMode mode, HashSet<OcrRow>? isolatedReads = null)
+    // Group ink by y, bridging small gaps between Thai marks and base glyphs.
+    // The crop only removes columns so the y coordinates still match the overlay.
+    private static List<Rectangle> DarkLabels(Bitmap image)
     {
-        using var stream = new MemoryStream();
-        image.Save(stream, ImageFormat.Bmp);
-        using var pix = Pix.LoadFromMemory(stream.ToArray());
-        using var page = _engine.Process(pix, mode);
-        using var it = page.GetIterator();
-        const PageIteratorLevel line = PageIteratorLevel.TextLine;
-        List<OcrRow> rows = [];
-        it.Begin();
-        do
+        int w = image.Width, h = image.Height;
+        var labels = new List<Rectangle>();
+        var bits = image.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.ReadOnly, PixelFormat.Format24bppRgb);
+        try
         {
-            if (!it.TryGetBoundingBox(line, out var box)) continue;
-            string raw = it.GetText(line)?.Trim() ?? "";
-            if (raw.Length == 0) continue;
-            var bounds = Rectangle.FromLTRB(box.X1, box.Y1, box.X2, box.Y2);
-            int y = (box.Y1 + box.Y2) / (2 * scale);
-            var row = ThaiPanel.Parse(raw, y);
-            float confidence = it.GetConfidence(line);
-            bool uncertain = confidence < 50 || bounds.Left < 3 || ThaiPanel.TailUncertain(image, bounds);
-            _log?.Invoke($"Thai OCR {mode} y={y} confidence={confidence:F0} uncertain={uncertain} '{raw}'");
-            if (!uncertain && isolatedReads != null &&
-                (ThaiPanel.NeedsCurrencyRead(row) || ThaiPanel.NeedsSingleStackRead(row)))
-                isolatedReads.Add(row);
-            rows.Add(uncertain ? row with { NormalizedName = "" } : row);
-        } while (it.Next(line));
-        return rows.OrderBy(r => r.CenterY).ToList();
+            var line = new byte[w * 3];
+            int top = -1, bottom = -1, left = w, right = 0;
+            for (int y = 0; y < h + 7; y++)
+            {
+                if (y < h)
+                {
+                    Marshal.Copy(bits.Scan0 + y * bits.Stride, line, 0, line.Length);
+                    for (int x = 0; x < w; x++)
+                    {
+                        if (line[3*x+1] >= 125) continue;
+                        if (top < 0) top = y;
+                        bottom = y + 1;
+                        left = Math.Min(left, x);
+                        right = Math.Max(right, x + 1);
+                    }
+                }
+                if (top < 0 || y - bottom < 6) continue;
+                int height = bottom - top;
+                if (height >= 7 && right - left >= 16)
+                {
+                    int pad = Math.Clamp(height / 5, 3, 7);
+                    var box = Rectangle.FromLTRB(Math.Max(0, left - pad), Math.Max(0, top - pad),
+                        Math.Min(w, right + pad), Math.Min(h, bottom + pad));
+                    labels.Add(left < 3 || right >= w - 3 ? box with { Width = 0 } : box);
+                }
+                top = -1;
+                left = w;
+                right = 0;
+            }
+        }
+        finally { image.UnlockBits(bits); }
+        return labels;
     }
 
-    public void Dispose() => _engine.Dispose();
+    public void Dispose() => _reader.Dispose();
 }

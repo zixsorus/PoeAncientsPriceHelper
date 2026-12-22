@@ -1,7 +1,7 @@
 # Cookbook: adding a game language
 
 > **Thai fork exception.** See [Thai setup and validation](thai.md). The Thai exchange scanner
-> uses local Tesseract (tha+eng) with strict unique item keys. Uncut gems and Thaumaturgic Flux
+> uses local OpenThai 2.2 OCR Text with strict unique item keys. Uncut gems and Thaumaturgic Flux
 > need explicit levels. The user locale directory is `%LOCALAPPDATA%\PoeAncientsPriceHelper-TH\locales`.
 > The application UI is separate, in `Resources/Strings.{en,th}.xaml`. Other game languages
 > continue to use the Windows scanner described below.
