@@ -46,17 +46,16 @@ public partial class MainWindow : Window
     };
     private bool _loading;
     // Reentrancy guard for LeagueBox_SelectionChanged → StartupAsync (rapid league changes could
-    // otherwise overlap and dispose repo/icons mid-fetch). Also remembers whether the scanner was
-    // running before a league change so StartupAsync can restart it against the new repo/icons.
+    // otherwise overlap and dispose repo/icons mid-fetch).
     private bool _startingUp;
-    private bool _engineWasRunning;
+    private bool _pricesReady;   // false while StartupAsync replaces the repo/icons the scanner depends on
 
     // Minimize-to-tray (#2). The window hides to a tray icon on minimize and restores from it; the X
     // button still fully exits. Scanning is independent of this window, so it keeps running in the tray.
     private System.Windows.Forms.NotifyIcon? _trayIcon;
     private bool _trayBalloonShown;
 
-    // All three hotkeys (Start/Stop, Debug, Calibrate) now live on the App-level SharpHook hook and are
+    // The hotkeys (Debug, Calibrate, Ritual area) live on the App-level SharpHook hook and are
     // user-configurable — no Win32 RegisterHotKey here anymore.
 
     public MainWindow()
@@ -72,6 +71,7 @@ public partial class MainWindow : Window
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
+        AppPaths.LogActivity($"app started {VersionLabel.Text} debug={App.DebugMode} calibrated={_config.IsCalibrated}");
         PopulateFields();
         // When already running in debug mode the relaunch is pointless — repurpose the link to open the
         // folder the logs land in. App.DebugMode is settled by now (it's set in App.OnStartup, before the
@@ -88,16 +88,14 @@ public partial class MainWindow : Window
         await StartupAsync();
         InitRumourHelper();
         InitRitualHelper();
-        // Auto-start QoL: with a calibrated region and the option enabled, begin scanning and drop
-        // straight to the tray, so the user just opens the app and it runs (saving the Start + minimize
-        // clicks). Skipped under --debug (keep the window and console visible for troubleshooting) and
+        // With a calibrated region and the option enabled, drop straight to the tray, so the user just
+        // opens the app and it runs. Skipped under --debug (keep the window and console visible for troubleshooting) and
         // when not calibrated (the user has to calibrate first, so the window must stay up for input).
-        // _engine is null here on a fresh load (StartupAsync only restarts it across a league change).
-        if (_config.AutoStart && _config.IsCalibrated && !App.DebugMode && _engine is null)
-        {
-            ToggleStartStop();                     // start the engine; flips the button to Stop
-            if (_engine is not null) WindowState = WindowState.Minimized;   // OnStateChanged hides to tray + shows the balloon once
-        }
+        // Also skipped when the selected OCR is unavailable: the window stays up with the instructions.
+        bool ocrReady = _engine is not null || IsOcrReady();
+        if (_config.AutoStart && _config.IsCalibrated && !App.DebugMode && ocrReady)
+            WindowState = WindowState.Minimized;   // OnStateChanged hides to tray + shows the balloon once
+        if (!ocrReady) ShowOcrMissingMessage();
     }
 
     private readonly System.Windows.Threading.DispatcherTimer _updateTimer = new()
@@ -212,29 +210,31 @@ public partial class MainWindow : Window
         LeagueBox.SelectedItem = _config.AvailableLeagues.Contains(_config.LeagueName)
             ? _config.LeagueName
             : _config.AvailableLeagues.FirstOrDefault();
-        // Arm the global hook with all three persisted bindings. The keybind UI lives in the Settings
+        // Arm the global hook with the persisted bindings. The keybind UI lives in the Settings
         // window now, but the hook must be armed at startup so the hotkeys work before it's ever opened.
-        App.SetStartStopChord(HotkeyBinding.ParseChord(_config.StartStopHotkey));
-        App.SetDebugChord(HotkeyBinding.ParseChord(_config.DebugHotkey));
-        App.SetCalibrateChord(HotkeyBinding.ParseChord(_config.CalibrateHotkey));
-        App.SetRitualCalibrateChord(HotkeyBinding.ParseChord(_config.RitualCalibrateHotkey));
+        App.SetDebugChord(HotkeyBinding.ParseChord(_config.DebugHotkey, HotkeyBinding.DefaultDebug));
+        App.SetCalibrateChord(HotkeyBinding.ParseChord(_config.CalibrateHotkey, HotkeyBinding.DefaultCalibrate));
+        App.SetRitualCalibrateChord(HotkeyBinding.ParseChord(_config.RitualCalibrateHotkey, HotkeyBinding.DefaultRitualCalibrate));
         UpdateRegionLabel();
         ThemePresets.Apply(ThemePresets.Resolve(_config.Theme));
         _loading = false;
     }
 
     // Opens the modal Settings window. It edits the same _config instance and persists each change, so
-    // nothing needs syncing back here: theme is applied app-wide live, hotkey rebinds re-arm the hook,
-    // and capture/auto-start are read straight from _config when next needed.
+    // little needs syncing back here: theme is applied app-wide live and hotkey rebinds re-arm the hook.
+    // The capture mode, OCR recognizer/translator and scroll tracking are chosen once when the scanner
+    // starts, so a change to any of them restarts it.
     private void SettingsButton_Click(object sender, RoutedEventArgs e)
     {
         var uiLanguage = _config.UiLanguage;
-        var language = _config.GameLanguage;
-        var scrollTracking = _config.ScrollTrackingEnabled;
+        var before = (_config.GameLanguage, _config.ScrollTrackingEnabled, _config.CaptureBackend);
         new SettingsWindow(_config, RefreshRumourDataAsync) { Owner = this }.ShowDialog();
+        if (before != (_config.GameLanguage, _config.ScrollTrackingEnabled, _config.CaptureBackend))
+            RestartScanning("settings changed");
         if (uiLanguage != _config.UiLanguage)
         {
             ShowUpdateLink();
+            UpdateScanStatus();
             UpdateRegionLabel();
             if (_showingStalePrices) ShowStaleStatus();
             else if (_repo is { ItemCount: > 0 })
@@ -244,15 +244,6 @@ public partial class MainWindow : Window
                 menu.Items[0].Text = UiText.Get("TrayShow");
                 menu.Items[1].Text = UiText.Get("TrayExit");
             }
-        }
-        // The OCR recognizer/translator and the scroll-tracking code path are both chosen once when the
-        // scanner starts, so changing the Game language or the scroll-tracking toggle while scanning has
-        // no effect until the next start. If either changed and the scanner is running, bounce it so the
-        // new setting applies immediately (stop then start).
-        if ((language != _config.GameLanguage || scrollTracking != _config.ScrollTrackingEnabled) && _engine is not null)
-        {
-            ToggleStartStop();
-            ToggleStartStop();
         }
     }
 
@@ -282,7 +273,7 @@ public partial class MainWindow : Window
         InitRumourHelper();
         var result = await RumourRefresher.RefreshAsync(_http);
         if (result is { Success: true, Repository: not null })
-            _rumourScanner!.UseData(result.Repository);
+            _rumourScanner?.UseData(result.Repository);   // null without an OCR pack; the cached data loads next launch
         return result;
     }
 
@@ -298,18 +289,13 @@ public partial class MainWindow : Window
         _showingStalePrices = false;
         StatusLabel.Foreground = StatusNormalBrush;
         StatusLabel.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Fetching");
-        StartStopButton.IsEnabled = false;
+        _pricesReady = false;
+        UpdateScanStatus();
 
         // Stop the scanner before disposing the repo/icons it depends on (league change, initial load).
         // Otherwise a running ScanEngine keeps referencing the OLD repo (stale prices) and icons
         // (disposed IconCache → crashes/stale icons).
-        _engineWasRunning = _engine is { IsRunning: true };
-        if (_engine is not null)
-        {
-            _engine.StopAndWait(TimeSpan.FromSeconds(2));
-            _engine.Dispose();
-            _engine = null;
-        }
+        StopScanning();
 
         _repo?.Dispose();
         _icons?.Dispose();
@@ -326,23 +312,8 @@ public partial class MainWindow : Window
         _repo.StartAutoRefresh(_config);
 
         UpdateStatusLabel();
-        StartStopButton.IsEnabled = _config.IsCalibrated;
-
-        // If the scanner was running before the league change, restart it with the new repo/icons
-        // (unless the selected language's OCR component is missing, which CheckOcrLanguage reports).
-        if (_engineWasRunning && _config.IsCalibrated && CheckOcrLanguage())
-        {
-            _engine = new ScanEngine(_config, _repo, _icons, CreateCaptureBackend());
-            _engine.Start();
-            StartStopButton.SetResourceReference(ContentProperty, "StopScan");
-            StartStopButton.Background = System.Windows.Media.Brushes.DarkRed;
-        }
-        else
-        {
-            StartStopButton.SetResourceReference(ContentProperty, "StartScan");
-            StartStopButton.Background = System.Windows.Media.Brushes.DarkGreen;
-        }
-        _engineWasRunning = false;
+        _pricesReady = true;
+        EnsureScanning(explainOcr: false);   // OnLoaded explains a missing OCR pack once at launch
     }
 
     // The 30-min background refresh fires on a thread-pool thread — marshal to the UI thread
@@ -429,15 +400,15 @@ public partial class MainWindow : Window
     // internal so the App-level hook (configurable Calibrate key) can trigger it too.
     internal void RunCalibration()
     {
+        // The scan loop pauses itself while the picker is open and resumes on its own if it is cancelled.
         var rect = CalibrationOverlay.RunOnStaThread();
         if (rect is null) return;
         _config.RegionRect = rect.Value;
         ConfigStore.Save(_config);
-        Dispatcher.Invoke(() =>
-        {
-            UpdateRegionLabel();
-            StartStopButton.IsEnabled = _config.IsCalibrated;
-        });
+        UpdateRegionLabel();
+        // Restart rather than just resume: the overlay window is created for one region (and one monitor),
+        // so without this prices would keep being drawn next to the old area.
+        RestartScanning("area calibrated");
     }
 
     private void CalibrateButton_Click(object sender, RoutedEventArgs e) => RunCalibration();
@@ -454,15 +425,23 @@ public partial class MainWindow : Window
         ConfigStore.Save(_config);
     }
 
+    // The OCR reader for the two helpers: the Windows profile/English recognizer, or the game language's
+    // when that is the only pack installed. Null when there is none at all, in which case the helpers
+    // stay off instead of taking the whole app down at launch (#72, #75).
+    private OcrScanner? CreateHelperOcr() =>
+        OcrScanner.IsAvailable() ? new OcrScanner()
+        : OcrScanner.IsAvailable(_config.GameLanguage) ? new OcrScanner(gameLanguage: _config.GameLanguage)
+        : null;
+
     // Creates the ritual helper (dedicated capture backend + scanner + chime) and starts the counter
     // loop. Idempotent and independent of the price repo/icons, so it's created once on load and never
     // torn down on a league change. The loop reads config live each tick (enabled + region), so toggling
     // the feature or re-calibrating the region in Settings takes effect without a restart.
     private void InitRitualHelper()
     {
-        if (_ritualScanner is not null) return;
+        if (_ritualScanner is not null || CreateHelperOcr() is not { } ocr) return;
         _ritualCapture = CreateCaptureBackend();
-        _ritualScanner = new RitualScanner(_ritualCapture, new OcrScanner());
+        _ritualScanner = new RitualScanner(_ritualCapture, ocr);
         _ritualChime = new RitualChime(() => _config.RitualChimePath, RitualDiag.Log);
         _ritualEngine = new RitualScanEngine(
             _ritualScanner, _ritualChime,
@@ -476,10 +455,10 @@ public partial class MainWindow : Window
     // created once on load and not torn down on a league change.
     private void InitRumourHelper()
     {
-        if (_rumourScanner is not null) return;
+        if (_rumourScanner is not null || CreateHelperOcr() is not { } ocr) return;
         _rumours = RumourRepository.Load();   // refreshed cache if present, else bundled snapshot
         _rumourCapture = CreateCaptureBackend();
-        _rumourScanner = new RumourScanner(_rumourCapture, new OcrScanner(), _rumours);
+        _rumourScanner = new RumourScanner(_rumourCapture, ocr, _rumours);
         _rumourEngine = new RumourScanEngine(_rumourScanner, RumourScreen,
             () => _config.RumourHelperEnabled, () => _config.RumourScanIntervalMs, ManualWorldRegion);
         _rumourEngine.Start();
@@ -503,7 +482,7 @@ public partial class MainWindow : Window
     internal void RunRumourScanOnce()
     {
         InitRumourHelper();
-        var scanner = _rumourScanner!;
+        if (_rumourScanner is not { } scanner) return;   // no OCR pack installed
         var screen = RumourScreen();
         Task.Run(() =>
         {
@@ -522,8 +501,6 @@ public partial class MainWindow : Window
         });
     }
 
-    private void StartStopButton_Click(object sender, RoutedEventArgs e) => ToggleStartStop();
-
     // Selects the screen-capture backend based on config. "GDI" forces legacy BitBlt;
     // "Auto"/"WGC" use Windows Graphics Capture (GPU) with built-in GDI fallback per call.
     private IScreenCaptureBackend CreateCaptureBackend() =>
@@ -531,10 +508,10 @@ public partial class MainWindow : Window
             ? new GdiScreenCaptureBackend()
             : new WgcScreenCaptureBackend();
 
-    // For a Russian client, the Russian Windows OCR component must be installed or every row is misread.
-    // Returns true when scanning may proceed; otherwise shows the (Russian) install instructions and
-    // returns false so we don't start a scanner that can't read anything. Other languages always pass.
-    private bool CheckOcrLanguage()
+    private bool IsRussianClient => _config.GameLanguage is "ru" or "ru-RU";
+
+    // The Thai price panel uses bundled Tesseract. Other clients need Windows OCR.
+    private bool IsOcrReady()
     {
         if (PricePanelScanner.IsThai(_config.GameLanguage))
         {
@@ -547,50 +524,95 @@ public partial class MainWindow : Window
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show(UiText.Get("ThaiOcrMissing") + "\n\n" + ex.Message,
-                    UiText.Get("GameLanguage"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                AppPaths.LogActivity($"Thai OCR unavailable: {ex.Message}");
                 return false;
             }
         }
-        if (_config.GameLanguage is not ("ru" or "ru-RU")) return true;
-        try
+        if (!OcrScanner.IsAvailable(_config.GameLanguage)) return false;
+        if (!IsRussianClient) return true;
+        try { return Windows.Media.Ocr.OcrEngine.IsLanguageSupported(new Windows.Globalization.Language("ru-RU")); }
+        catch { return false; }
+    }
+
+    private void ShowOcrMissingMessage()
+    {
+        if (OcrPackHelp.InstallCommand(_config.GameLanguage) is not { } command)
         {
-            if (Windows.Media.Ocr.OcrEngine.IsLanguageSupported(new Windows.Globalization.Language("ru-RU")))
-                return true;
+            System.Windows.MessageBox.Show(this, UiText.Get("ThaiOcrMissing"),
+                UiText.Get("GameLanguage"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
         }
-        catch { /* WinRT unavailable — fall through to the guidance message */ }
+        if (!IsRussianClient)
+        {
+            var message = App.ThaiUi ? UiText.Format("WindowsOcrHelp", command) : OcrPackHelp.Message(command);
+            var choice = System.Windows.MessageBox.Show(this, message,
+                UiText.Get("WindowsOcrTitle"), MessageBoxButton.OKCancel, MessageBoxImage.Warning);
+            if (choice != MessageBoxResult.OK) return;
+            // Another program can hold the clipboard open; the command is also readable in the message.
+            try { System.Windows.Clipboard.SetText(command); }
+            catch (Exception ex) { Console.Error.WriteLine($"[OCR] copy failed: {ex.Message}"); }
+            return;
+        }
         System.Windows.MessageBox.Show(
             "В Windows не установлен русский модуль распознавания текста (OCR).\n\n" +
             "Откройте PowerShell от имени администратора и выполните:\n" +
             "Add-WindowsCapability -Online -Name Language.OCR~~~ru-RU~0.0.1.0\n\n" +
             "После установки перезапустите программу. Язык самой Windows менять не нужно.",
             "Нужен русский OCR", MessageBoxButton.OK, MessageBoxImage.Information);
-        return false;
     }
 
-    // Shared by the Start/Stop button and the configurable global hotkey (invoked via App, marshalled
-    // to the UI thread). internal so the App-level hook can reach it.
-    internal void ToggleStartStop()
+    // Scanning has no on/off switch: it runs whenever it can (region calibrated, prices loaded, OCR pack
+    // present) and the loop pauses itself while the game isn't in front or a region is being picked. This
+    // starts it if it isn't running yet, and is a no-op otherwise. UI thread only.
+    private void EnsureScanning(bool explainOcr)
     {
-        if (_engine is null)
+        bool ocrMissing = false;
+        if (_engine is null && _pricesReady && _config.IsCalibrated && _repo is not null && _icons is not null)
         {
-            // The hotkey can fire even when the button is disabled — don't start until we're ready.
-            if (!_config.IsCalibrated || _repo is null || _icons is null) return;
-            if (!CheckOcrLanguage()) return;
-            _engine = new ScanEngine(_config, _repo, _icons, CreateCaptureBackend());
-            _engine.Start();
-            StartStopButton.SetResourceReference(ContentProperty, "StopScan");
-            StartStopButton.Background = System.Windows.Media.Brushes.DarkRed;
+            ocrMissing = !IsOcrReady();
+            if (ocrMissing)
+            {
+                // Never start a scanner that can't read anything.
+                AppPaths.LogActivity($"scan not started: OCR unavailable for language={_config.GameLanguage}");
+            }
+            else
+            {
+                _engine = new ScanEngine(_config, _repo, _icons, CreateCaptureBackend());
+                _engine.PausedForChanged += () => Dispatcher.BeginInvoke(UpdateScanStatus);
+                _engine.Start();
+            }
         }
-        else
-        {
-            _engine.StopAndWait(TimeSpan.FromSeconds(2));
-            _engine.Dispose();
-            _engine = null;
-            StartStopButton.SetResourceReference(ContentProperty, "StartScan");
-            StartStopButton.Background = System.Windows.Media.Brushes.DarkGreen;
-        }
+        UpdateScanStatus();
+        if (ocrMissing && explainOcr) ShowOcrMissingMessage();
     }
+
+    private void StopScanning()
+    {
+        if (_engine is null) return;
+        _engine.StopAndWait(TimeSpan.FromSeconds(2));
+        _engine.Dispose();
+        _engine = null;
+        UpdateScanStatus();
+    }
+
+    private void RestartScanning(string why)
+    {
+        AppPaths.LogActivity($"scan restarting: {why}");
+        StopScanning();
+        EnsureScanning(explainOcr: true);
+    }
+
+    private void UpdateScanStatus() =>
+        ScanStatusLabel.Text = UiText.Get(_engine switch
+        {
+            { PausedFor: ScanEngine.PauseReason.Calibrating } => "ScanCalibrating",
+            { PausedFor: ScanEngine.PauseReason.GameNotInFront } => "ScanWaitGame",
+            not null => "ScanActive",
+            _ when !_config.IsCalibrated => "ScanNeedRegion",
+            _ when !_pricesReady => "ScanStarting",
+            _ when PricePanelScanner.IsThai(_config.GameLanguage) => "ScanThaiMissing",
+            _ => "ScanWindowsMissing",
+        });
 
     // Minimize → hide the window and drop to the tray (scanning keeps running). Restore/Exit live on
     // the tray icon. The X button is unaffected and still quits via Window_Closing.

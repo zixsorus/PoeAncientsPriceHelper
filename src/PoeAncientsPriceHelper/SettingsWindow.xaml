@@ -70,7 +70,6 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="150"/>
@@ -87,17 +86,8 @@
             <ComboBoxItem Content="ไทย" Tag="th"/>
         </ComboBox>
 
-        <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource StartStopKey}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
+        <TextBlock Grid.Row="2" Grid.Column="0" Text="{DynamicResource DebugKey}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
         <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
-            <TextBlock x:Name="HotkeyLabel" Text="F5" VerticalAlignment="Center"
-                       FontFamily="Consolas" FontSize="12" MinWidth="46"/>
-            <Button x:Name="RebindButton" Content="{DynamicResource Rebind}" Style="{StaticResource FlatButton}"
-                    Background="#2A2A2A" Foreground="#CCC" BorderBrush="#444"
-                    FontSize="11" Padding="10,2" Click="RebindButton_Click"/>
-        </StackPanel>
-
-        <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource DebugKey}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
-        <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
             <TextBlock x:Name="DebugHotkeyLabel" Text="F3" VerticalAlignment="Center"
                        FontFamily="Consolas" FontSize="12" MinWidth="46"/>
             <Button x:Name="RebindDebugButton" Content="{DynamicResource Rebind}" Style="{StaticResource FlatButton}"
@@ -105,8 +95,8 @@
                     FontSize="11" Padding="10,2" Click="RebindDebugButton_Click"/>
         </StackPanel>
 
-        <TextBlock Grid.Row="4" Grid.Column="0" Text="{DynamicResource CalibrateKey}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
-        <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
+        <TextBlock Grid.Row="3" Grid.Column="0" Text="{DynamicResource CalibrateKey}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
+        <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
             <TextBlock x:Name="CalibrateHotkeyLabel" Text="F4" VerticalAlignment="Center"
                        FontFamily="Consolas" FontSize="12" MinWidth="46"/>
             <Button x:Name="RebindCalibrateButton" Content="{DynamicResource Rebind}" Style="{StaticResource FlatButton}"
@@ -114,8 +104,8 @@
                     FontSize="11" Padding="10,2" Click="RebindCalibrateButton_Click"/>
         </StackPanel>
 
-        <TextBlock Grid.Row="5" Grid.Column="0" Text="{DynamicResource RitualKey}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
-        <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
+        <TextBlock Grid.Row="4" Grid.Column="0" Text="{DynamicResource RitualKey}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
+        <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
             <TextBlock x:Name="RitualHotkeyLabel" Text="F6" VerticalAlignment="Center"
                        FontFamily="Consolas" FontSize="12" MinWidth="46"/>
             <Button x:Name="RebindRitualButton" Content="{DynamicResource Rebind}" Style="{StaticResource FlatButton}"
@@ -123,19 +113,19 @@
                     FontSize="11" Padding="10,2" Click="RebindRitualButton_Click"/>
         </StackPanel>
 
-        <TextBlock Grid.Row="6" Grid.Column="0" Text="{DynamicResource ThemeLabel}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
-        <ComboBox Grid.Row="6" Grid.Column="1" x:Name="ThemeBox" Margin="0,4" MinWidth="120"
+        <TextBlock Grid.Row="5" Grid.Column="0" Text="{DynamicResource ThemeLabel}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
+        <ComboBox Grid.Row="5" Grid.Column="1" x:Name="ThemeBox" Margin="0,4" MinWidth="120"
                   HorizontalAlignment="Left" SelectionChanged="ThemeBox_SelectionChanged"/>
 
-        <TextBlock Grid.Row="7" Grid.Column="0" Text="{DynamicResource CaptureMode}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
-        <StackPanel Grid.Row="7" Grid.Column="1" Orientation="Vertical" Margin="0,4">
+        <TextBlock Grid.Row="6" Grid.Column="0" Text="{DynamicResource CaptureMode}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
+        <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Vertical" Margin="0,4">
             <ComboBox x:Name="CaptureBox" MinWidth="160" HorizontalAlignment="Left"
                       SelectionChanged="CaptureBox_SelectionChanged"/>
             <TextBlock Text="{DynamicResource NextStart}" Foreground="#999" FontSize="12" Margin="0,2,0,0"/>
         </StackPanel>
 
-        <TextBlock Grid.Row="8" Grid.Column="0" Text="{DynamicResource GameLanguage}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
-        <StackPanel Grid.Row="8" Grid.Column="1" Orientation="Vertical" Margin="0,4">
+        <TextBlock Grid.Row="7" Grid.Column="0" Text="{DynamicResource GameLanguage}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
+        <StackPanel Grid.Row="7" Grid.Column="1" Orientation="Vertical" Margin="0,4">
             <ComboBox x:Name="LanguageBox" MinWidth="160" HorizontalAlignment="Left"
                       SelectionChanged="LanguageBox_SelectionChanged"/>
             <TextBlock Text="{DynamicResource GameLanguageHelp}"
@@ -144,15 +134,15 @@
                        Foreground="#E0B060" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed"/>
         </StackPanel>
 
-        <CheckBox Grid.Row="9" Grid.Column="0" Grid.ColumnSpan="2" x:Name="AutoStartBox"
+        <CheckBox Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="2" x:Name="AutoStartBox"
                   Margin="0,12,0,0" Foreground="#CCC" FontSize="12"
                   Content="{DynamicResource AutoStart}"
                   Checked="AutoStartBox_Changed" Unchecked="AutoStartBox_Changed"/>
-        <TextBlock Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="2" VerticalAlignment="Top"
+        <TextBlock Grid.Row="9" Grid.Column="0" Grid.ColumnSpan="2" VerticalAlignment="Top"
                    Text="{DynamicResource AutoStartHelp}"
                    Foreground="#999" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
 
-        <StackPanel Grid.Row="11" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Vertical" Margin="0,14,0,0">
+        <StackPanel Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Vertical" Margin="0,14,0,0">
             <CheckBox x:Name="PauseWhenUnfocusedBox" Foreground="#CCC" FontSize="12"
                       Content="{DynamicResource FocusGate}"
                       Checked="PauseWhenUnfocusedBox_Changed" Unchecked="PauseWhenUnfocusedBox_Changed"/>
@@ -183,7 +173,7 @@
                        Text="{DynamicResource ScrollTrackingHelp}"/>
         </StackPanel>
 
-        <StackPanel Grid.Row="12" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Vertical" Margin="0,14,0,0">
+        <StackPanel Grid.Row="11" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Vertical" Margin="0,14,0,0">
             <CheckBox x:Name="RumourEnabledBox" Foreground="#CCC" FontSize="12"
                       Content="{DynamicResource Rumours}"
                       Checked="RumourEnabledBox_Changed" Unchecked="RumourEnabledBox_Changed"/>
@@ -191,14 +181,14 @@
                        Text="{DynamicResource RumoursHelp}"/>
         </StackPanel>
 
-        <TextBlock Grid.Row="13" Grid.Column="0" Text="{DynamicResource RumourRate}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
-        <StackPanel Grid.Row="13" Grid.Column="1" Orientation="Vertical" Margin="0,4">
+        <TextBlock Grid.Row="12" Grid.Column="0" Text="{DynamicResource RumourRate}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center"/>
+        <StackPanel Grid.Row="12" Grid.Column="1" Orientation="Vertical" Margin="0,4">
             <ComboBox x:Name="RumourIntervalBox" MinWidth="160" HorizontalAlignment="Left"
                       SelectionChanged="RumourIntervalBox_SelectionChanged"/>
             <TextBlock Text="{DynamicResource RumourRateHelp}" Foreground="#999" FontSize="12" Margin="0,2,0,0"/>
         </StackPanel>
 
-        <StackPanel Grid.Row="14" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Vertical" Margin="0,12,0,0">
+        <StackPanel Grid.Row="13" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Vertical" Margin="0,12,0,0">
             <Button x:Name="RefreshRumoursButton" Content="{DynamicResource RumourRefresh}"
                     Style="{StaticResource FlatButton}" Background="#2A2A2A" Foreground="#CCC" BorderBrush="#444"
                     FontSize="11" HorizontalAlignment="Left" Padding="10,4" Click="RefreshRumoursButton_Click"/>
@@ -222,7 +212,7 @@
         </StackPanel>
 
         <!-- Ritual chime helper (test branch): enable + region + chime file. -->
-        <StackPanel Grid.Row="15" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Vertical" Margin="0,14,0,0">
+        <StackPanel Grid.Row="14" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Vertical" Margin="0,14,0,0">
             <Border Height="1" Background="#2A2A2A" Margin="0,0,0,10"/>
             <CheckBox x:Name="RitualEnabledBox" Foreground="#CCC" FontSize="12"
                       Content="{DynamicResource Ritual}"

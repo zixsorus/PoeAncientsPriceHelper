@@ -5,7 +5,7 @@ namespace PoeAncientsPriceHelper;
 // Background loop for the ritual chime helper (test branch). While enabled and the ritual region is
 // calibrated, it OCRs that small region every ~500ms, parses the "N/M" tribute counter, and plays a
 // one-shot chime the moment it fills. Foreground-gated like the other loops (no OCR while the game is
-// alt-tabbed). Independent of the F5 price scan — it's "always watching" whenever the feature is on.
+// alt-tabbed). Independent of the price scan — it's "always watching" whenever the feature is on.
 //
 // Headless in normal use: no overlay, just the chime. Under --debug it traces every pass to
 // ritual_scan.txt (see RitualDiag) for tuning the OCR against a real client.
@@ -73,7 +73,8 @@ internal sealed class RitualScanEngine : IDisposable
 
                 // Foreground gate (fail-open, like the rumour loop): pause OCR while the game is
                 // alt-tabbed. Leave the arming state untouched so returning mid-ritual doesn't re-arm.
-                if (GameWindow.TryGet(out var game) && !game.IsForeground)
+                // Same while a region is being picked: the picker dims the counter and covers it.
+                if (CalibrationOverlay.IsActive || (GameWindow.TryGet(out var game) && !game.IsForeground))
                 {
                     await DelayAsync(ct);
                     continue;

@@ -32,8 +32,10 @@ public class UiLanguageTests
                 Assert.Equal("Calibrate Region", resources["Calibrate"]);
                 Assert.Single(resources.MergedDictionaries);
                 Assert.Equal("custom", resources["CustomTheme"]);
-                Assert.Equal("Start", en["StartScan"]);
-                Assert.Equal("เริ่มสแกน", th["StartScan"]);
+                Assert.Equal("Calibrate the region to begin", en["ScanNeedRegion"]);
+                Assert.Equal("กำหนดพื้นที่เพื่อเริ่มสแกน", th["ScanNeedRegion"]);
+                Assert.Contains("กลับเข้าเกม", (string)th["ScanWaitGame"]);
+                Assert.Contains("ภาษาไทย", (string)th["ScanThaiMissing"]);
                 Assert.Equal("ภาษาเมนู", th["UiLanguage"]);
                 Assert.Equal(en.Keys.Cast<string>().Order(), th.Keys.Cast<string>().Order());
                 foreach (string key in en.Keys)

@@ -2,18 +2,17 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <sys:String x:Key="Settings">ตั้งค่า</sys:String>
-    <sys:String x:Key="StartStopKey">ปุ่มเริ่มและหยุด</sys:String>
     <sys:String x:Key="Rebind">เปลี่ยนปุ่ม</sys:String>
     <sys:String x:Key="DebugKey">ปุ่มแสดงกรอบตรวจสอบ</sys:String>
     <sys:String x:Key="CalibrateKey">ปุ่มเลือกพื้นที่สแกน</sys:String>
     <sys:String x:Key="RitualKey">ปุ่มเลือกพื้นที่ Ritual</sys:String>
     <sys:String x:Key="ThemeLabel">ธีม</sys:String>
     <sys:String x:Key="CaptureMode">วิธีจับภาพ</sys:String>
-    <sys:String x:Key="NextStart">มีผลเมื่อเริ่มสแกนครั้งถัดไป</sys:String>
+    <sys:String x:Key="NextStart">มีผลเมื่อปิดหน้าต่างตั้งค่า</sys:String>
     <sys:String x:Key="GameLanguage">ภาษาเกม</sys:String>
     <sys:String x:Key="GameLanguageHelp">เลือกภาษาให้ตรงกับเกม PoE 2 เพื่อค้นราคาไอเทม มีผลเมื่อปิดหน้าตั้งค่า</sys:String>
-    <sys:String x:Key="AutoStart">สแกนอัตโนมัติและย่อไปที่ถาดระบบเมื่อเปิดโปรแกรม</sys:String>
-    <sys:String x:Key="AutoStartHelp">ต้องกำหนดพื้นที่สแกนก่อน ครั้งถัดไปที่เปิดโปรแกรม ระบบจะเริ่มสแกนและย่อหน้าต่างให้</sys:String>
+    <sys:String x:Key="AutoStart">ย่อไปที่ถาดระบบเมื่อเปิดโปรแกรม</sys:String>
+    <sys:String x:Key="AutoStartHelp">มีผลเมื่อกำหนดพื้นที่แล้ว โปรแกรมจะสแกนอัตโนมัติทั้งตอนเปิดหน้าต่างและตอนย่อไปที่ถาดระบบ</sys:String>
     <sys:String x:Key="FocusGate">สแกนเฉพาะเมื่อใช้งานหน้าต่าง Path of Exile</sys:String>
     <sys:String x:Key="FocusGateHelp">เปิดไว้เป็นค่าเริ่มต้น เมื่อสลับไปหน้าต่างอื่นจะหยุดสแกนชั่วคราว และสแกนต่อเมื่อกลับเข้าเกม หากปิดตัวเลือกนี้ โปรแกรมจะสแกนต่อในพื้นหลังและใช้ CPU เพิ่มขึ้น</sys:String>
     <sys:String x:Key="PriceCurrencyLabel">สกุลเงินที่แสดงราคา</sys:String>
@@ -22,7 +21,7 @@
     <sys:String x:Key="ShowItemNames">แสดงชื่อไอเทมที่จับคู่ได้ข้างราคา</sys:String>
     <sys:String x:Key="ShowItemNamesHelp">ปิดไว้เป็นค่าเริ่มต้น แสดงชื่อไอเทมที่จับคู่ได้ข้างราคาเพื่อให้สังเกตได้ทันทีหากจับคู่ผิด มีผลทันทีไม่ต้องเปิดโปรแกรมใหม่</sys:String>
     <sys:String x:Key="ScrollTracking">เลื่อนราคาตามแถวไอเทม (ทดลอง)</sys:String>
-    <sys:String x:Key="ScrollTrackingHelp">ปิดไว้เป็นค่าเริ่มต้น เมื่อเปิด โปรแกรมจะจับภาพถี่ขึ้นเพื่อเลื่อนราคาตามรายการและจดจำแถวที่เลื่อนพ้นจอ มีผลเมื่อเริ่มสแกนครั้งถัดไป</sys:String>
+    <sys:String x:Key="ScrollTrackingHelp">ปิดไว้เป็นค่าเริ่มต้น เมื่อเปิด โปรแกรมจะจับภาพถี่ขึ้นเพื่อเลื่อนราคาตามรายการและจดจำแถวที่เลื่อนพ้นจอ มีผลเมื่อปิดหน้าต่างตั้งค่า</sys:String>
     <sys:String x:Key="Rumours">เปิดตัวช่วย Island Rumour (ทดลอง)</sys:String>
     <sys:String x:Key="RumoursHelp">ค้นหาแผงข่าวลือบน Atlas และแสดงคะแนนจากตารางของชุมชน ระบบอาจอ่านชื่อผิดหรือแสดงข่าวลือได้ไม่ครบ</sys:String>
     <sys:String x:Key="RumourRate">ความถี่สแกนข่าวลือ</sys:String>
@@ -44,7 +43,6 @@
     <sys:String x:Key="Uncalibrated">ยังไม่ได้เลือกพื้นที่</sys:String>
     <sys:String x:Key="Calibrate">กำหนดพื้นที่สแกน</sys:String>
     <sys:String x:Key="Idle">ยังไม่ได้โหลดราคา</sys:String>
-    <sys:String x:Key="StartScan">เริ่มสแกน</sys:String>
     <sys:String x:Key="CreditsTitle">เครดิต</sys:String>
     <sys:String x:Key="CreditsHint">ขอบคุณทุกคนที่ร่วมพัฒนา</sys:String>
     <sys:String x:Key="Diagnostics">วินิจฉัย</sys:String>
@@ -52,12 +50,11 @@
     <sys:String x:Key="HelpLabel">❔ คู่มือ</sys:String>
     <sys:String x:Key="HelpHint">เปิดคู่มือภาษาไทย การเลือกพื้นที่ และวิธีอ่านราคา</sys:String>
     <sys:String x:Key="OpenSettings">⚙ ตั้งค่า</sys:String>
-    <sys:String x:Key="SettingsHint">ตั้งค่าปุ่มลัด ธีม วิธีจับภาพ และการเริ่มสแกนอัตโนมัติ</sys:String>
+    <sys:String x:Key="SettingsHint">ตั้งค่าปุ่มลัด ธีม วิธีจับภาพ และการเปิดโปรแกรม</sys:String>
     <sys:String x:Key="Donate">☕ สนับสนุน</sys:String>
     <sys:String x:Key="DonateHint">สนับสนุนผู้พัฒนาผ่าน PayPal ขอบคุณครับ</sys:String>
     <sys:String x:Key="UiLanguage">ภาษาเมนู</sys:String>
     <sys:String x:Key="ThaiGameWarning">การสแกนภาษาไทยอยู่ระหว่างทดลอง โปรดตรวจชั้นไอเทมและราคาในเกม</sys:String>
-    <sys:String x:Key="StopScan">หยุดสแกน</sys:String>
     <sys:String x:Key="OpenLogs">เปิดบันทึก</sys:String>
     <sys:String x:Key="LogsTip">เปิดโฟลเดอร์ที่เก็บ scan_log.txt และ debug_ocr.png</sys:String>
     <sys:String x:Key="DebugQuestion">เริ่มโปรแกรมใหม่เพื่อบันทึกข้อมูลวินิจฉัยหรือไม่&#10;&#10;หน้าต่างคอนโซลจะเปิดขึ้น โปรแกรมจะบันทึกไฟล์ scan_log.txt และอาจมีภาพ debug_ocr.png ไว้ในโฟลเดอร์ข้อมูลสำหรับแนบรายงานปัญหา&#10;&#10;โปรแกรมจะปิดแล้วเปิดใหม่ทันที</sys:String>
@@ -97,4 +94,13 @@
     <sys:String x:Key="AudioFilter">ไฟล์เสียง (*.wav;*.mp3;*.wma)|*.wav;*.mp3;*.wma|ทุกไฟล์ (*.*)|*.*</sys:String>
     <sys:String x:Key="ThaiOcrMissing">ยังไม่มีตัวอ่านภาษาไทยที่พร้อมใช้งาน กรุณาแตก ZIP ทั้งชุด รวมโฟลเดอร์ tessdata กับ x64 และตรวจสอบ Microsoft Visual C++ x64</sys:String>
     <sys:String x:Key="UpdateReady">อัปเดตเป็น v{0} พร้อมแล้ว คลิกเพื่อติดตั้งและเปิดใหม่</sys:String>
+    <sys:String x:Key="ScanActive">กำลังสแกน เปิดแผงแลกของในเกมเพื่อดูราคา</sys:String>
+    <sys:String x:Key="ScanStarting">กำลังเริ่มสแกน…</sys:String>
+    <sys:String x:Key="ScanCalibrating">พักการสแกนระหว่างกำหนดพื้นที่</sys:String>
+    <sys:String x:Key="ScanWaitGame">พักการสแกนอยู่ กลับเข้าเกมเพื่อสแกนต่อ</sys:String>
+    <sys:String x:Key="ScanNeedRegion">กำหนดพื้นที่เพื่อเริ่มสแกน</sys:String>
+    <sys:String x:Key="ScanThaiMissing">สแกนไม่ได้ ตัวอ่านภาษาไทยไม่พร้อมใช้งาน</sys:String>
+    <sys:String x:Key="ScanWindowsMissing">สแกนไม่ได้ ไม่พบชุดภาษา OCR ของ Windows</sys:String>
+    <sys:String x:Key="WindowsOcrTitle">ไม่พบชุดภาษา OCR ของ Windows</sys:String>
+    <sys:String x:Key="WindowsOcrHelp">โปรแกรมต้องใช้ชุดภาษา OCR ของ Windows เพื่ออ่านข้อความในเกม&#10;&#10;เปิด Terminal หรือ PowerShell ในฐานะผู้ดูแลระบบ แล้ววางคำสั่งด้านล่างและกด Enter เมื่อติดตั้งเสร็จให้เปิดโปรแกรมใหม่&#10;&#10;{0}&#10;&#10;คลิก ตกลง เพื่อคัดลอกคำสั่ง</sys:String>
 </ResourceDictionary>
