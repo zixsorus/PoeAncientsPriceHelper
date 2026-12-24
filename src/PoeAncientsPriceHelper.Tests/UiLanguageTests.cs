@@ -36,6 +36,9 @@ public class UiLanguageTests
                 Assert.Equal("กำหนดพื้นที่เพื่อเริ่มสแกน", th["ScanNeedRegion"]);
                 Assert.Contains("กลับเข้าเกม", (string)th["ScanWaitGame"]);
                 Assert.Contains("ภาษาไทย", (string)th["ScanThaiMissing"]);
+                Assert.Equal("เริ่มสแกนอัตโนมัติ", th["AutoScan"]);
+                Assert.Equal("หยุดสแกน", th["TrayStop"]);
+                Assert.Equal("Start", en["ScanStartButton"]);
                 Assert.Equal("ภาษาเมนู", th["UiLanguage"]);
                 Assert.Equal(en.Keys.Cast<string>().Order(), th.Keys.Cast<string>().Order());
                 foreach (string key in en.Keys)

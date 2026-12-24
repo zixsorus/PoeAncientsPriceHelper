@@ -56,9 +56,14 @@ internal sealed class PriceRepository : IDisposable
     // whether any prices were ever loaded). Not raised on shutdown cancellation. Fires off the UI thread.
     public event Action? FetchFailed;
 
-    // poe.ninja lists Saga rewards (e.g. Vorana's Saga) under Omens, API type Ritual.
-    // Only include Sagas from that feed so unrelated Omens cannot become fuzzy matches.
-    private static readonly string[] ExchangeTypes = ["Currency", "Runes", "Expedition", "Verisium", "UncutGems", "Ritual"];
+    // Only the exchange categories whose items actually appear as Verisium Remnant rewards.
+    // Other poe.ninja categories (Essences, SoulCores, Idols, Catalysts, etc.) belong to
+    // different game mechanics and never show up in the remnant panel — fetching them only wastes
+    // bandwidth and risks false fuzzy matches.
+    private static readonly string[] ExchangeTypes = ["Currency", "Runes", "Expedition", "Verisium", "UncutGems", SagaType];
+    // The Sagas are remnant rewards, but poe.ninja files them under Ritual, next to ~35 Omens that
+    // never appear in the panel. Only the Sagas are kept from it (#79).
+    private const string SagaType = "Ritual";
 
     public PriceRepository(HttpClient http) => _http = http;
 
@@ -144,7 +149,7 @@ internal sealed class PriceRepository : IDisposable
     private async Task<Dictionary<string, PriceEntry>> FetchTypeAsync(string league, string type, CancellationToken ct)
     {
         var slug = league.Replace(" ", "").ToLowerInvariant();
-        var typeSlug = type == "Ritual" ? "omens" : type.ToLowerInvariant();
+        var typeSlug = type == SagaType ? "omens" : type.ToLowerInvariant();
         var url = $"https://poe.ninja/poe2/api/economy/exchange/current/overview?league={Uri.EscapeDataString(league)}&type={type}";
 
         var req = new HttpRequestMessage(HttpMethod.Get, url);
@@ -161,7 +166,10 @@ internal sealed class PriceRepository : IDisposable
         }
 
         var json = await resp.Content.ReadAsStringAsync(ct);
-        return ParseResponse(json, sagasOnly: type == "Ritual");
+        var entries = ParseResponse(json);
+        return type == SagaType
+            ? entries.Where(e => e.Key.EndsWith(" saga", StringComparison.Ordinal)).ToDictionary()
+            : entries;
     }
 
     // API shape (exchange/current/overview):
@@ -170,7 +178,7 @@ internal sealed class PriceRepository : IDisposable
     //   core.primary  → currency that primaryValue is denominated in
     //   core.rates    → { exalted, divine, chaos } — how many of each currency equal 1 primary
     // The primary currency can vary by league. Use the rates from the same response as the prices.
-    private static Dictionary<string, PriceEntry> ParseResponse(string json, bool sagasOnly)
+    private static Dictionary<string, PriceEntry> ParseResponse(string json)
     {
         var result = new Dictionary<string, PriceEntry>();
         try
@@ -185,7 +193,6 @@ internal sealed class PriceRepository : IDisposable
                     var id = item["id"]?.Value<string>();
                     var name = item["name"]?.Value<string>();
                     if (id is null || name is null) continue;
-                    if (sagasOnly && !name.EndsWith("'s Saga", StringComparison.OrdinalIgnoreCase)) continue;
                     nameMap[id] = name;
                 }
 

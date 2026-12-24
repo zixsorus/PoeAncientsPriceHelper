@@ -50,12 +50,17 @@ public partial class MainWindow : Window
     private bool _startingUp;
     private bool _pricesReady;   // false while StartupAsync replaces the repo/icons the scanner depends on
 
+    // Whether the user has scanning started. Only matters when AutoScan is off; never saved, so a manual
+    // user always launches stopped.
+    private bool _startedByUser;
+
     // Minimize-to-tray (#2). The window hides to a tray icon on minimize and restores from it; the X
     // button still fully exits. Scanning is independent of this window, so it keeps running in the tray.
     private System.Windows.Forms.NotifyIcon? _trayIcon;
+    private System.Windows.Forms.ToolStripItem? _trayStartStop;
     private bool _trayBalloonShown;
 
-    // The hotkeys (Debug, Calibrate, Ritual area) live on the App-level SharpHook hook and are
+    // The hotkeys (Debug, Calibrate, Ritual area, Start/Stop) live on the App-level SharpHook hook and are
     // user-configurable — no Win32 RegisterHotKey here anymore.
 
     public MainWindow()
@@ -71,7 +76,7 @@ public partial class MainWindow : Window
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        AppPaths.LogActivity($"app started {VersionLabel.Text} debug={App.DebugMode} calibrated={_config.IsCalibrated}");
+        AppPaths.LogActivity($"app started {VersionLabel.Text} debug={App.DebugMode} calibrated={_config.IsCalibrated} autoScan={_config.AutoScan}");
         PopulateFields();
         // When already running in debug mode the relaunch is pointless — repurpose the link to open the
         // folder the logs land in. App.DebugMode is settled by now (it's set in App.OnStartup, before the
@@ -215,6 +220,7 @@ public partial class MainWindow : Window
         App.SetDebugChord(HotkeyBinding.ParseChord(_config.DebugHotkey, HotkeyBinding.DefaultDebug));
         App.SetCalibrateChord(HotkeyBinding.ParseChord(_config.CalibrateHotkey, HotkeyBinding.DefaultCalibrate));
         App.SetRitualCalibrateChord(HotkeyBinding.ParseChord(_config.RitualCalibrateHotkey, HotkeyBinding.DefaultRitualCalibrate));
+        App.SetStartStopChord(HotkeyBinding.ParseOptionalChord(_config.StartStopKey));
         UpdateRegionLabel();
         ThemePresets.Apply(ThemePresets.Resolve(_config.Theme));
         _loading = false;
@@ -228,7 +234,15 @@ public partial class MainWindow : Window
     {
         var uiLanguage = _config.UiLanguage;
         var before = (_config.GameLanguage, _config.ScrollTrackingEnabled, _config.CaptureBackend);
+        bool wasAuto = _config.AutoScan;
         new SettingsWindow(_config, RefreshRumourDataAsync) { Owner = this }.ShowDialog();
+        if (wasAuto != _config.AutoScan)
+        {
+            // Turning automatic off leaves the scanner as it is; turning it on starts it.
+            _startedByUser = !_config.AutoScan && _engine is not null;
+            AppPaths.LogActivity($"automatic scanning turned {(_config.AutoScan ? "on" : "off")}");
+            EnsureScanning(explainOcr: true);
+        }
         if (before != (_config.GameLanguage, _config.ScrollTrackingEnabled, _config.CaptureBackend))
             RestartScanning("settings changed");
         if (uiLanguage != _config.UiLanguage)
@@ -242,7 +256,7 @@ public partial class MainWindow : Window
             if (_trayIcon?.ContextMenuStrip is { } menu)
             {
                 menu.Items[0].Text = UiText.Get("TrayShow");
-                menu.Items[1].Text = UiText.Get("TrayExit");
+                menu.Items[2].Text = UiText.Get("TrayExit");
             }
         }
     }
@@ -561,13 +575,16 @@ public partial class MainWindow : Window
             "Нужен русский OCR", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
-    // Scanning has no on/off switch: it runs whenever it can (region calibrated, prices loaded, OCR pack
-    // present) and the loop pauses itself while the game isn't in front or a region is being picked. This
-    // starts it if it isn't running yet, and is a no-op otherwise. UI thread only.
+    private bool WantsScanning => _config.AutoScan || _startedByUser;
+
+    // Scanning runs whenever it is wanted (always, unless the user turned automatic scanning off) and it can
+    // (region calibrated, prices loaded, OCR pack present). The loop pauses itself while the game isn't in
+    // front or a region is being picked. This starts it if it isn't running yet, and is a no-op otherwise.
+    // UI thread only.
     private void EnsureScanning(bool explainOcr)
     {
         bool ocrMissing = false;
-        if (_engine is null && _pricesReady && _config.IsCalibrated && _repo is not null && _icons is not null)
+        if (WantsScanning && _engine is null && _pricesReady && _config.IsCalibrated && _repo is not null && _icons is not null)
         {
             ocrMissing = !IsOcrReady();
             if (ocrMissing)
@@ -595,14 +612,43 @@ public partial class MainWindow : Window
         UpdateScanStatus();
     }
 
+    private void StartStopButton_Click(object sender, RoutedEventArgs e) => ToggleScanning();
+
+    // Start/Stop from the button, the tray menu or the App-level hook. Does nothing while scanning is
+    // automatic, so a key left over from manual mode can't switch it off.
+    internal void ToggleScanning()
+    {
+        if (_config.AutoScan || !_config.IsCalibrated || !_pricesReady) return;
+        if (_engine is not null)
+        {
+            _startedByUser = false;
+            AppPaths.LogActivity("stopped by the user");
+            StopScanning();
+            return;
+        }
+        _startedByUser = true;
+        AppPaths.LogActivity("started by the user");
+        EnsureScanning(explainOcr: true);
+        if (_engine is null) _startedByUser = false;   // no OCR pack: still stopped
+    }
+
     private void RestartScanning(string why)
     {
-        AppPaths.LogActivity($"scan restarting: {why}");
+        if (WantsScanning) AppPaths.LogActivity($"scan restarting: {why}");
         StopScanning();
         EnsureScanning(explainOcr: true);
     }
 
-    private void UpdateScanStatus() =>
+    private void UpdateScanStatus()
+    {
+        bool running = _engine is not null;
+        StartStopButton.Visibility = _config.AutoScan ? Visibility.Collapsed : Visibility.Visible;
+        StartStopButton.IsEnabled = _config.IsCalibrated && _pricesReady;
+        StartStopButton.Content = UiText.Get(running ? "ScanStopButton" : "ScanStartButton");
+        (StartStopButton.Background, StartStopButton.Foreground, StartStopButton.BorderBrush) =
+            running ? StopColors : StartColors;
+        UpdateTrayStartStop();
+
         ScanStatusLabel.Text = UiText.Get(_engine switch
         {
             { PausedFor: ScanEngine.PauseReason.Calibrating } => "ScanCalibrating",
@@ -610,9 +656,23 @@ public partial class MainWindow : Window
             not null => "ScanActive",
             _ when !_config.IsCalibrated => "ScanNeedRegion",
             _ when !_pricesReady => "ScanStarting",
+            _ when !WantsScanning => "ScanStopped",
             _ when PricePanelScanner.IsThai(_config.GameLanguage) => "ScanThaiMissing",
             _ => "ScanWindowsMissing",
         });
+    }
+
+    private static readonly (System.Windows.Media.Brush, System.Windows.Media.Brush, System.Windows.Media.Brush)
+        StartColors = (FrozenBrush(0x1A, 0x3A, 0x1A), FrozenBrush(0x66, 0xFF, 0x66), FrozenBrush(0x33, 0x77, 0x33)),
+        StopColors = (FrozenBrush(0x3A, 0x1A, 0x1A), FrozenBrush(0xFF, 0x77, 0x77), FrozenBrush(0x77, 0x33, 0x33));
+
+    private void UpdateTrayStartStop()
+    {
+        if (_trayStartStop is null) return;
+        _trayStartStop.Visible = !_config.AutoScan;
+        _trayStartStop.Enabled = _config.IsCalibrated && _pricesReady;
+        _trayStartStop.Text = UiText.Get(_engine is null ? "TrayStart" : "TrayStop");
+    }
 
     // Minimize → hide the window and drop to the tray (scanning keeps running). Restore/Exit live on
     // the tray icon. The X button is unaffected and still quits via Window_Closing.
@@ -647,6 +707,8 @@ public partial class MainWindow : Window
         _trayIcon.DoubleClick += (_, _) => RestoreFromTray();
         var menu = new System.Windows.Forms.ContextMenuStrip();
         menu.Items.Add(UiText.Get("TrayShow"), null, (_, _) => RestoreFromTray());
+        _trayStartStop = menu.Items.Add(UiText.Get("TrayStart"), null, (_, _) => ToggleScanning());
+        UpdateTrayStartStop();
         menu.Items.Add(UiText.Get("TrayExit"), null, (_, _) => ExitFromTray());
         _trayIcon.ContextMenuStrip = menu;
     }

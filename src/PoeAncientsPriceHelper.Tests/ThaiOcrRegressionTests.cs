@@ -15,6 +15,10 @@ public class ThaiOcrRegressionTests
     [InlineData("1x Chaos Orb ชั้นสูง (3)", "greater chaos orb", 1)]
     [InlineData("2x หินสกิลหยาบ (ระดับ 19)", "uncut skill gem level 19", 2)]
     [InlineData("1x หินพลังวิญญาณหยาบ ระดับ 18", "uncut spirit gem level 18", 1)]
+    [InlineData("2x อักขระโบราณแห่งคมดาบ", "ancient rune of blades", 2)]
+    [InlineData("2x อักขระโบราณแห่งการสกัด", "ancient rune of extraction", 2)]
+    [InlineData("2x อักขระโบราณแห่งกลไก", "ancient rune of mechanism", 2)]
+    [InlineData("2x อักขระแห่งการปลดแอก", "rune of liberation", 2)]
     public void ThaiRows(string raw, string expected, int count)
     {
         var name = OcrScanner.StripLeadingNoise(

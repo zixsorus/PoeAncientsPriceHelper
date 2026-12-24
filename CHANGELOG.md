@@ -6,6 +6,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [3.19.0] — 2026-12-24
+
+### Added
+
+- **Start and stop scanning yourself, if you prefer.** Scanning still starts by itself, but you can turn off
+  **Settings → "Start scanning automatically"** to get a Start/Stop button in the main window and in the tray
+  menu. You can also choose a key for it. No key is set by default, so it can't clash with other tools. In
+  this mode the app opens stopped. (#78)
+
+## [3.18.1] — 2026-12-24
+
+### Fixed
+
+- **Sagas are priced.** Medved's, Olroth's, Uhtred's and Vorana's Saga now show a price. poe.ninja lists them
+  under Ritual, which the app didn't fetch. (#79)
+- **Stack size on clients that write it after the name.** A Russian or Traditional Chinese row such as
+  `Большая сфера царей (3)` now shows the total and the price each, like `3x` on an English client. (#80)
+- **More Russian names are recognized.** The letter `ж` read as `>к` is corrected, and a name with one or two
+  misread letters still matches when only one item fits. (#81)
+- **Four missing runes** added in every supported language: Rune of Liberation and the Ancient Runes of
+  Blades, Extraction and Mechanism. (#81)
+
 ## [3.18.0] — 2026-12-21
 
 ### Changed
