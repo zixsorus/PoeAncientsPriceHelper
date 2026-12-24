@@ -143,7 +143,23 @@
                    Foreground="#999" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"/>
 
         <StackPanel Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="2" Orientation="Vertical" Margin="0,14,0,0">
-            <CheckBox x:Name="PauseWhenUnfocusedBox" Foreground="#CCC" FontSize="12"
+            <CheckBox x:Name="AutoScanBox" Foreground="#CCC" FontSize="12"
+                      Content="{DynamicResource AutoScan}"
+                      Checked="AutoScanBox_Changed" Unchecked="AutoScanBox_Changed"/>
+            <TextBlock Foreground="#999" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"
+                       Text="{DynamicResource AutoScanHelp}"/>
+            <WrapPanel x:Name="StartStopKeyRow" Orientation="Horizontal" Margin="0,6,0,0">
+                <TextBlock Text="{DynamicResource StartStopKeyLabel}" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <TextBlock x:Name="StartStopHotkeyLabel" Text="{DynamicResource NoHotkey}" VerticalAlignment="Center" Margin="0,0,10,0"
+                           FontFamily="Consolas" FontSize="12" MinWidth="46"/>
+                <Button x:Name="RebindStartStopButton" Content="{DynamicResource Rebind}" Style="{StaticResource FlatButton}"
+                        Background="#2A2A2A" Foreground="#CCC" BorderBrush="#444"
+                        FontSize="11" Padding="10,2" Click="RebindStartStopButton_Click"/>
+                <Button x:Name="ClearStartStopButton" Content="{DynamicResource ClearHotkey}" Style="{StaticResource FlatButton}"
+                        Background="#2A2A2A" Foreground="#CCC" BorderBrush="#444" Margin="6,0,0,0"
+                        FontSize="11" Padding="10,2" Click="ClearStartStopButton_Click"/>
+            </WrapPanel>
+            <CheckBox x:Name="PauseWhenUnfocusedBox" Foreground="#CCC" FontSize="12" Margin="0,10,0,0"
                       Content="{DynamicResource FocusGate}"
                       Checked="PauseWhenUnfocusedBox_Changed" Unchecked="PauseWhenUnfocusedBox_Changed"/>
             <TextBlock Foreground="#999" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"
