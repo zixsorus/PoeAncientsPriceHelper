@@ -113,4 +113,5 @@
     <sys:String x:Key="ScanWindowsMissing">สแกนไม่ได้ ไม่พบชุดภาษา OCR ของ Windows</sys:String>
     <sys:String x:Key="WindowsOcrTitle">ไม่พบชุดภาษา OCR ของ Windows</sys:String>
     <sys:String x:Key="WindowsOcrHelp">โปรแกรมต้องใช้ชุดภาษา OCR ของ Windows เพื่ออ่านข้อความในเกม&#10;&#10;เปิด Terminal หรือ PowerShell ในฐานะผู้ดูแลระบบ แล้ววางคำสั่งด้านล่างและกด Enter เมื่อติดตั้งเสร็จให้เปิดโปรแกรมใหม่&#10;&#10;{0}&#10;&#10;คลิก ตกลง เพื่อคัดลอกคำสั่ง</sys:String>
+    <sys:String x:Key="WindowsOcrWrongAlphabet">Windows กำลังใช้ชุด OCR ที่อ่านตัวอักษรคนละแบบกับภาษาในเกม บางรายการจึงอาจไม่แสดงราคา&#10;&#10;เปิด Terminal หรือ PowerShell ในฐานะผู้ดูแลระบบ แล้ววางคำสั่งด้านล่างและกด Enter เมื่อติดตั้งเสร็จให้เปิดโปรแกรมใหม่&#10;&#10;{0}&#10;&#10;คลิก ตกลง เพื่อคัดลอกคำสั่ง</sys:String>
 </ResourceDictionary>
