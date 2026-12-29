@@ -14,7 +14,7 @@ namespace PoeAncientsPriceHelper;
 // so it can lock on the first read instead of needing a second confirming read.
 // DisplayName = the matched item as poe.ninja spells it, drawn beside the price when names are on (#76).
 // Meme: easter-egg rows that show a special icon + caption instead of a real price.
-//   Mirror     — OCR'd "5x random currency" → Mirror of Kalandra icon + "5 Mirrors" (always ranks top).
+//   Mirror     — OCR'd "5x random currency" → Mirror of Kalandra icon + "5 Mirrors".
 //   Headhunter — OCR'd "unique belt"        → Headhunter icon + "Headhunter!".
 internal enum MemeKind { None, Mirror, Headhunter, NoInfo }
 
@@ -272,8 +272,7 @@ internal sealed class PriceOverlayForm : Form
             // Always-on layer: the price (icon + number) for any priced row, boxes or not.
             if (row.IsRecognized)
             {
-                bool isTop = ReferenceEquals(row, topRow);
-                DrawPrice(g, row, priceX, screenY, isTop);
+                DrawPrice(g, row, priceX, screenY, highlightTop: ReferenceEquals(row, topRow));
             }
         }
     }

@@ -48,13 +48,8 @@ internal readonly record struct PriceDisplay(PriceCurrency Currency, decimal Uni
         int count = 0;
         foreach (var row in rows)
         {
-            if (!row.HasPrice || row.Meme == MemeKind.NoInfo) continue;
-            decimal value = row.Meme switch
-            {
-                MemeKind.Mirror => decimal.MaxValue,
-                MemeKind.Headhunter => decimal.MaxValue - 1m,
-                _ => For(row, basis).Total
-            };
+            if (!row.HasPrice || row.Meme != MemeKind.None) continue;
+            decimal value = For(row, basis).Total;
             if (value <= 0) continue;
             count++;
             if (value > maximum) { maximum = value; best = row; }

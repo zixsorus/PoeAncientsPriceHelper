@@ -98,9 +98,10 @@ public partial class MainWindow : Window
         // when not calibrated (the user has to calibrate first, so the window must stay up for input).
         // Also skipped when the selected OCR is unavailable: the window stays up with the instructions.
         bool ocrReady = _engine is not null || IsOcrReady();
-        if (_config.AutoStart && _config.IsCalibrated && !App.DebugMode && ocrReady)
+        bool wrongAlphabet = ocrReady && OcrScanner.ReadsWrongAlphabet(_config.GameLanguage);
+        if (_config.AutoStart && _config.IsCalibrated && !App.DebugMode && ocrReady && !wrongAlphabet)
             WindowState = WindowState.Minimized;   // OnStateChanged hides to tray + shows the balloon once
-        if (!ocrReady) ShowOcrMissingMessage();
+        if (!ocrReady || wrongAlphabet) ShowOcrMissingMessage(wrongAlphabet);
     }
 
     private readonly System.Windows.Threading.DispatcherTimer _updateTimer = new()
@@ -259,6 +260,8 @@ public partial class MainWindow : Window
                 menu.Items[2].Text = UiText.Get("TrayExit");
             }
         }
+        if (before.GameLanguage != _config.GameLanguage && OcrScanner.ReadsWrongAlphabet(_config.GameLanguage))
+            ShowOcrMissingMessage(wrongAlphabet: true);
     }
 
     // Opens the bundled HTML guide (docs\README.html, shipped next to the exe) in the default browser.
@@ -548,7 +551,8 @@ public partial class MainWindow : Window
         catch { return false; }
     }
 
-    private void ShowOcrMissingMessage()
+    // `wrongAlphabet`: scanning works, but with a pack for another alphabet.
+    private void ShowOcrMissingMessage(bool wrongAlphabet = false)
     {
         if (OcrPackHelp.InstallCommand(_config.GameLanguage) is not { } command)
         {
@@ -558,7 +562,10 @@ public partial class MainWindow : Window
         }
         if (!IsRussianClient)
         {
-            var message = App.ThaiUi ? UiText.Format("WindowsOcrHelp", command) : OcrPackHelp.Message(command);
+            AppPaths.LogActivity($"OCR pack missing for language={_config.GameLanguage} (another alphabet in use: {wrongAlphabet})");
+            var message = App.ThaiUi
+                ? UiText.Format(wrongAlphabet ? "WindowsOcrWrongAlphabet" : "WindowsOcrHelp", command)
+                : wrongAlphabet ? OcrPackHelp.WrongAlphabetMessage(command) : OcrPackHelp.Message(command);
             var choice = System.Windows.MessageBox.Show(this, message,
                 UiText.Get("WindowsOcrTitle"), MessageBoxButton.OKCancel, MessageBoxImage.Warning);
             if (choice != MessageBoxResult.OK) return;

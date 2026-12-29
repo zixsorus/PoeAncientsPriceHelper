@@ -108,6 +108,18 @@ internal sealed class OcrScanner : IPricePanelScanner
     // check this before constructing a scanner, because the constructor throws in that case.
     public static bool IsAvailable(string? gameLanguage = null) => TryCreateEngine(gameLanguage, null) is not null;
 
+    // True when the game language uses the Latin alphabet but the only recognizer the app can use doesn't.
+    // Many names still get a price, but others come back in the wrong alphabet ("соигаде", #84).
+    public static bool ReadsWrongAlphabet(string? gameLanguage) =>
+        !PricePanelScanner.IsThai(gameLanguage)
+        && TryCreateEngine(gameLanguage, null) is { } engine
+        && IsAlphabetMismatch(gameLanguage, engine.RecognizerLanguage.LanguageTag);
+
+    internal static bool IsAlphabetMismatch(string? gameLanguage, string recognizerTag) =>
+        OcrPackHelp.PackTag(gameLanguage) is { } pack && IsLatin(pack) && !IsLatin(recognizerTag);
+
+    private static bool IsLatin(string tag) => new Language(tag).Script == "Latn";
+
     private static OcrEngine? TryCreateEngine(string? gameLanguage, Action<string>? log)
     {
         // Test seam: behave as if no OCR pack were installed. Never set in production.

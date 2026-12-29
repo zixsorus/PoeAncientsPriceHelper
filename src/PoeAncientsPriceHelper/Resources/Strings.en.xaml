@@ -113,4 +113,5 @@
     <sys:String x:Key="ScanWindowsMissing">Cannot scan. The Windows OCR language pack is missing.</sys:String>
     <sys:String x:Key="WindowsOcrTitle">Windows OCR is missing</sys:String>
     <sys:String x:Key="WindowsOcrHelp">Open Terminal as administrator and run the following command, then restart this app. Click OK to copy the command.&#10;&#10;{0}</sys:String>
+    <sys:String x:Key="WindowsOcrWrongAlphabet">Windows OCR is using a different alphabet. Some items may have no price.&#10;&#10;Open Terminal as administrator and run the following command, then restart this app. Click OK to copy the command.&#10;&#10;{0}</sys:String>
 </ResourceDictionary>
